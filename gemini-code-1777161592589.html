@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STI — Servicio Técnico Integral</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f0f4f8;--s:#fff;--b:#dde4ee;--bl:#f4f7fc;
+  --acc:#1a56db;--accl:#ebf0ff;--acc2:#057a55;
+  --warn:#b45309;--warnl:#fef3c7;
+  --dan:#c81e1e;--danl:#fde8e8;
+  --ok:#03543f;--okl:#def7ec;
+  --pur:#5521b5;--purl:#edebff;
+  --sky:#0369a1;--skyl:#e0f2fe;
+  --org:#c2410c;--orgl:#fff7ed;
+  --pin:#9d174d;--pinl:#fce7f3;
+  --t:#111928;--t2:#374151;--mu:#9ca3af;--m2:#6b7280;
+  --sh:0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.04);
+  --shm:0 4px 16px rgba(0,0,0,.1);
+  --r:10px;--fn:"Plus Jakarta Sans",sans-serif;--mo:"JetBrains Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--t);font-family:var(--fn);font-size:14px;min-height:100vh;}
+
+/* SIDEBAR */
+.sb{position:fixed;left:0;top:0;bottom:0;width:236px;background:var(--s);border-right:1px solid var(--b);display:flex;flex-direction:column;z-index:100;box-shadow:1px 0 8px rgba(0,0,0,.04);}
+.sb-logo{padding:17px 14px 14px;border-bottom:1px solid var(--b);display:flex;align-items:center;gap:10px;}
+.sb-ico{width:40px;height:40px;background:linear-gradient(135deg,#1a56db,#0ea5e9);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.sb-ico span{color:#fff;font-weight:800;font-size:13px;letter-spacing:-.5px;}
+.sb-nm{font-size:12px;font-weight:800;color:var(--t);line-height:1.2;}
+.sb-sub{font-size:10px;color:var(--mu);font-family:var(--mo);}
+.sb-con{display:flex;align-items:center;gap:5px;margin-top:3px;}
+.con-dot{width:7px;height:7px;border-radius:99px;background:var(--mu);}
+.con-dot.ok{background:var(--ok);animation:pulse 2s infinite;}
+.con-dot.err{background:var(--dan);}
+.con-dot.sync{background:var(--warn);animation:pulse .5s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.con-lbl{font-size:10px;font-family:var(--mo);color:var(--m2);}
+.sb-nav{padding:6px;flex:1;overflow-y:auto;}
+.sbg{font-size:10px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:1.5px;padding:10px 8px 4px;font-family:var(--mo);}
+.ni{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:7px;cursor:pointer;color:var(--m2);font-size:13px;font-weight:500;transition:all .12s;margin-bottom:1px;}
+.ni:hover{background:var(--bl);color:var(--t);}
+.ni.on{background:var(--accl);color:var(--acc);font-weight:700;}
+.ni-ic{font-size:14px;width:18px;text-align:center;flex-shrink:0;}
+.ni-bd{margin-left:auto;background:var(--dan);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;font-family:var(--mo);}
+.sb-ft{padding:10px 14px;border-top:1px solid var(--b);font-size:10px;color:var(--mu);font-family:var(--mo);}
+
+/* MAIN */
+.main{margin-left:236px;padding:22px 24px;min-height:100vh;}
+.sec{display:none;animation:fu .18s ease;}
+.sec.on{display:block;}
+@keyframes fu{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;}
+.ph-t{font-size:22px;font-weight:800;color:var(--t);letter-spacing:-.3px;}
+.ph-s{font-size:12px;color:var(--m2);margin-top:2px;}
+.ph-a{display:flex;gap:7px;flex-wrap:wrap;align-items:center;}
+
+/* KPI */
+.kg{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:9px;margin-bottom:16px;}
+.kc{background:var(--s);border:1px solid var(--b);border-radius:var(--r);padding:15px 13px;box-shadow:var(--sh);transition:all .12s;border-left:4px solid transparent;}
+.kc:hover{box-shadow:var(--shm);transform:translateY(-1px);}
+.kc.bl{border-left-color:var(--acc)}.kc.gr{border-left-color:var(--ok)}.kc.rd{border-left-color:var(--dan)}.kc.yw{border-left-color:var(--warn)}.kc.pu{border-left-color:var(--pur)}.kc.cy{border-left-color:var(--acc2)}.kc.sk{border-left-color:var(--sky)}.kc.or{border-left-color:var(--org)}.kc.pi{border-left-color:var(--pin)}
+.kt{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;}
+.ki{font-size:18px;}
+.ktr{font-size:10px;font-weight:700;padding:2px 6px;border-radius:99px;font-family:var(--mo);}
+.tu{background:var(--okl);color:var(--ok)}.td{background:var(--danl);color:var(--dan)}.tn{background:var(--bl);color:var(--m2);}
+.kv{font-size:28px;font-weight:800;line-height:1;color:var(--t);}
+.kl{font-size:11px;color:var(--m2);margin-top:3px;font-weight:500;}
+.kb{height:3px;background:var(--b);border-radius:99px;margin-top:9px;overflow:hidden;}
+.kbf{height:100%;border-radius:99px;transition:width 1s cubic-bezier(.4,0,.2,1);}
+
+/* CHARTS */
+.crow{display:grid;gap:9px;margin-bottom:16px;}
+.c2{grid-template-columns:1fr 1fr;}.c3{grid-template-columns:1fr 1fr 1fr;}
+.cc{background:var(--s);border:1px solid var(--b);border-radius:var(--r);padding:15px;box-shadow:var(--sh);}
+.ch{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:11px;}
+.ct{font-size:13px;font-weight:700;color:var(--t);}
+.cst{font-size:11px;color:var(--mu);margin-top:1px;}
+.cp{font-size:11px;color:var(--m2);background:var(--bl);padding:3px 8px;border-radius:5px;font-family:var(--mo);}
+canvas{max-height:175px;}
+
+/* TABLE */
+.tc{background:var(--s);border:1px solid var(--b);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);}
+.th2{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-bottom:1px solid var(--b);flex-wrap:wrap;gap:7px;}
+.tt{font-size:14px;font-weight:700;color:var(--t);}
+.tc-c{font-size:12px;color:var(--m2);margin-top:2px;}
+.fbar{display:flex;gap:6px;padding:8px 15px;border-bottom:1px solid var(--b);flex-wrap:wrap;background:var(--bl);}
+.sinp{background:var(--s);border:1.5px solid var(--b);border-radius:7px;padding:7px 12px 7px 30px;color:var(--t);font-family:var(--fn);font-size:12px;outline:none;width:200px;transition:border .12s;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7' stroke='%239ca3af' stroke-width='2'/%3E%3Cpath d='M20 20l-3-3' stroke='%239ca3af' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:9px center;}
+.sinp:focus{border-color:var(--acc);}
+select.fs{background:var(--s);border:1.5px solid var(--b);border-radius:7px;padding:6px 9px;color:var(--t2);font-family:var(--fn);font-size:12px;outline:none;cursor:pointer;font-weight:500;}
+select.fs:focus{border-color:var(--acc);}
+.tw{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;}
+thead{background:var(--bl);}
+th{padding:8px 11px;text-align:left;font-size:10px;font-weight:700;color:var(--m2);text-transform:uppercase;letter-spacing:.8px;border-bottom:1px solid var(--b);white-space:nowrap;cursor:pointer;user-select:none;font-family:var(--mo);}
+th:hover{color:var(--acc);}
+td{padding:9px 11px;font-size:12px;border-bottom:1px solid var(--bl);white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis;color:var(--t2);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:#f8faff;}
+
+/* BADGES */
+.ba{display:inline-flex;align-items:center;gap:2px;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap;font-family:var(--mo);}
+.bok{background:var(--okl);color:var(--ok)}.ber{background:var(--danl);color:var(--dan)}.bwa{background:var(--warnl);color:var(--warn)}.bmu{background:var(--bl);color:var(--m2);border:1px solid var(--b)}.bbl{background:var(--accl);color:var(--acc)}.bsk{background:var(--skyl);color:var(--sky)}.bpu{background:var(--purl);color:var(--pur)}.brt{background:#f1f5f9;color:#475569;}
+.etag{font-size:10px;font-family:var(--mo);border:1px solid;padding:2px 5px;border-radius:5px;white-space:nowrap;}
+.e9{background:var(--accl);color:var(--acc);border-color:#a4cafe;}.e2{background:var(--purl);color:var(--pur);border-color:#c4b5fd;}.ea{background:var(--okl);color:var(--ok);border-color:#6ee7b7;}.eaq{background:var(--warnl);color:var(--warn);border-color:#fcd34d;}.ebca{background:var(--orgl);color:var(--org);border-color:#fed7aa;}.ebo{background:var(--skyl);color:var(--sky);border-color:#bae6fd;}.eaf{background:var(--pinl);color:var(--pin);border-color:#f9a8d4;}.emr{background:#f0fdf4;color:#15803d;border-color:#86efac;}
+
+/* PAGINATION */
+.pag{display:flex;align-items:center;gap:4px;padding:9px 15px;border-top:1px solid var(--b);background:var(--bl);}
+.pgi{color:var(--m2);font-size:11px;flex:1;font-family:var(--mo);}
+.pb{width:28px;height:28px;border-radius:6px;background:var(--s);border:1.5px solid var(--b);color:var(--t2);cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;font-family:var(--fn);font-weight:600;transition:all .11s;}
+.pb:hover:not(:disabled){border-color:var(--acc);color:var(--acc);}
+.pb:disabled{opacity:.3;cursor:default;}
+.pb.on{background:var(--acc);border-color:var(--acc);color:#fff;}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;border:none;cursor:pointer;font-family:var(--fn);font-size:13px;font-weight:600;transition:all .11s;white-space:nowrap;}
+.bp{background:var(--acc);color:#fff;box-shadow:0 2px 6px rgba(26,86,219,.28);}
+.bp:hover{background:#1648c7;transform:translateY(-1px);}
+.bg2{background:var(--s);color:var(--t2);border:1.5px solid var(--b);}
+.bg2:hover{border-color:var(--acc);color:var(--acc);}
+.bd{background:var(--danl);color:var(--dan);border:1.5px solid #fca5a5;}
+.bd:hover{background:#fee2e2;}
+.bsm{padding:6px 11px;font-size:12px;border-radius:6px;}
+.brow{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;}
+
+/* FORM */
+.fc{background:var(--s);border:1px solid var(--b);border-radius:var(--r);padding:18px;box-shadow:var(--sh);margin-bottom:12px;}
+.fst{font-size:13px;font-weight:700;color:var(--t);margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--b);display:flex;align-items:center;gap:7px;}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.fg{display:flex;flex-direction:column;gap:4px;}
+.fg label{font-size:10px;font-weight:700;color:var(--m2);text-transform:uppercase;letter-spacing:.8px;font-family:var(--mo);}
+.fg input,.fg select,.fg textarea{background:var(--bl);border:1.5px solid var(--b);border-radius:7px;padding:8px 10px;color:var(--t);font-family:var(--fn);font-size:13px;outline:none;transition:border .11s;font-weight:500;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--acc);background:var(--s);}
+.req{color:var(--dan);}
+.fg textarea{resize:vertical;min-height:65px;}
+
+/* MODAL */
+.mo{position:fixed;inset:0;background:rgba(17,25,40,.45);z-index:200;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(5px);animation:fi .14s ease;}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+.mb{background:var(--s);border:1px solid var(--b);border-radius:14px;padding:22px;width:700px;max-width:96vw;max-height:90vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,.12);animation:su .16s ease;}
+@keyframes su{from{transform:translateY(10px);opacity:0}to{transform:translateY(0);opacity:1}}
+.mtitle{font-size:17px;font-weight:800;color:var(--t);margin-bottom:16px;}
+
+/* ALERTS */
+.ala{position:fixed;top:14px;right:14px;padding:12px 16px;border-radius:10px;font-family:var(--fn);font-size:13px;font-weight:600;z-index:999;animation:sir .18s ease;max-width:320px;box-shadow:0 8px 28px rgba(0,0,0,.12);display:flex;align-items:center;gap:7px;}
+.als{background:var(--okl);border:2px solid #6ee7b7;color:var(--ok);}
+.ale{background:var(--danl);border:2px solid #fca5a5;color:var(--dan);}
+.alw{background:var(--warnl);border:2px solid #fcd34d;color:var(--warn);}
+@keyframes sir{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+.ab{background:transparent;border:none;color:var(--mu);cursor:pointer;padding:3px 5px;border-radius:5px;font-size:13px;transition:all .11s;}
+.ab:hover{background:var(--bl);color:var(--t);}
+.ab.del:hover{background:var(--danl);color:var(--dan);}
+
+/* LOADING */
+#ls{position:fixed;inset:0;background:var(--s);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1000;gap:14px;}
+.spin{width:38px;height:38px;border:3px solid var(--b);border-top-color:var(--acc);border-radius:50%;animation:sp .7s linear infinite;}
+@keyframes sp{to{transform:rotate(360deg)}}
+.ltxt{font-size:12px;color:var(--m2);font-family:var(--mo);}
+.lsub{font-size:11px;color:var(--mu);font-family:var(--mo);}
+
+/* REPORTE */
+.ytabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.yt{padding:6px 16px;border-radius:6px;border:1.5px solid var(--b);background:var(--s);color:var(--m2);cursor:pointer;font-size:13px;font-weight:600;transition:all .12s;}
+.yt.on{background:var(--acc);border-color:var(--acc);color:#fff;}
+.yt:hover:not(.on){border-color:var(--acc);color:var(--acc);}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:16px;}
+.mc{background:var(--s);border:1.5px solid var(--b);border-radius:9px;padding:13px;cursor:pointer;transition:all .13s;border-top:3px solid var(--b);}
+.mc:hover{box-shadow:var(--shm);}
+.mc.on{border-color:var(--acc);background:var(--accl);}
+.mc.hv{border-top-color:var(--dan);}
+.mc.ok2{border-top-color:var(--ok);}
+.mc-m{font-size:10px;font-weight:700;color:var(--m2);letter-spacing:.6px;font-family:var(--mo);}
+.mc-n{font-size:24px;font-weight:800;color:var(--t);}
+.mc-l{font-size:11px;color:var(--m2);}
+.mc-v{font-size:11px;font-weight:700;color:var(--dan);margin-top:3px;}
+.mc-k{font-size:11px;font-weight:700;color:var(--ok);margin-top:3px;}
+.dbox{background:var(--s);border:1px solid var(--b);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);}
+.dh{padding:13px 16px;border-bottom:1px solid var(--b);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+
+/* CRUZ AYALA */
+.ca-hdr{background:linear-gradient(135deg,#1e3a8a,var(--acc));border-radius:12px;padding:22px;color:#fff;margin-bottom:16px;position:relative;overflow:hidden;}
+.ca-hdr::after{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;background:rgba(255,255,255,.06);border-radius:50%;}
+.ca-title{font-size:20px;font-weight:800;margin-bottom:3px;}
+.ca-sub{font-size:12px;opacity:.8;}
+.ca-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:14px;}
+.ca-k{background:rgba(255,255,255,.12);border-radius:8px;padding:11px;text-align:center;}
+.ca-kn{font-size:24px;font-weight:800;}
+.ca-kl{font-size:10px;opacity:.8;margin-top:1px;}
+
+/* AGENDA */
+.wnav{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.wlbl{font-size:14px;font-weight:700;color:var(--t);flex:1;text-align:center;}
+.wgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:16px;}
+.wd{background:var(--s);border:1px solid var(--b);border-radius:8px;min-height:95px;padding:8px 6px;box-shadow:var(--sh);}
+.wd.today{border-color:var(--acc);background:var(--accl);}
+.wd.wknd{background:var(--bl);}
+.wdh{font-size:10px;font-weight:700;color:var(--m2);font-family:var(--mo);margin-bottom:3px;display:flex;justify-content:space-between;}
+.wdn{font-size:18px;font-weight:800;color:var(--t);}
+.wev{font-size:9px;padding:3px 5px;border-radius:4px;margin-top:3px;cursor:pointer;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
+.wev.prev{background:var(--accl);color:var(--acc);}
+.wev.corr{background:var(--danl);color:var(--dan);}
+.wev.pred{background:var(--purl);color:var(--pur);}
+.wev.inst{background:var(--okl);color:var(--ok);}
+.wev.comp{background:#f1f5f9;color:#475569;text-decoration:line-through;}
+
+/* AGENDAR FORM */
+.sform{background:var(--s);border:1px solid var(--b);border-radius:var(--r);padding:20px;box-shadow:var(--sh);margin-bottom:14px;}
+.tslots{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px;}
+.ts{padding:7px;border:1.5px solid var(--b);border-radius:6px;text-align:center;cursor:pointer;font-size:11px;font-weight:600;transition:all .12s;background:var(--s);font-family:var(--mo);}
+.ts:hover{border-color:var(--acc);color:var(--acc);}
+.ts.on{background:var(--acc);border-color:var(--acc);color:#fff;}
+.dopts{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:6px;}
+.do{padding:7px 16px;border:1.5px solid var(--b);border-radius:6px;cursor:pointer;font-size:13px;font-weight:700;transition:all .12s;background:var(--s);}
+.do:hover{border-color:var(--acc);}
+.do.on{background:var(--acc);border-color:var(--acc);color:#fff;}
+.tip{background:var(--accl);border:1px solid #a4cafe;border-radius:7px;padding:9px 12px;font-size:12px;color:var(--acc);margin-bottom:10px;}
+.topt-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:12px;}
+.topt{padding:10px 8px;border:1.5px solid var(--b);border-radius:8px;text-align:center;cursor:pointer;transition:all .13s;background:var(--s);}
+.topt:hover{box-shadow:var(--shm);}
+.topt-ic{font-size:20px;margin-bottom:4px;}
+.topt-lb{font-size:12px;font-weight:700;color:var(--t2);}
+.topt-sub{font-size:10px;color:var(--m2);margin-top:1px;}
+.topt.prev.on{border-color:var(--acc);background:var(--accl);}
+.topt.corr.on{border-color:var(--dan);background:var(--danl);}
+.topt.pred.on{border-color:var(--pur);background:var(--purl);}
+.topt.inst.on{border-color:var(--ok);background:var(--okl);}
+
+/* ORDEN DE TRABAJO */
+.ot-wrap{background:var(--s);border:1px solid var(--b);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);}
+.ot-hdr{background:linear-gradient(90deg,var(--acc),#0ea5e9);padding:18px 22px;color:#fff;}
+.ot-t{font-size:17px;font-weight:800;margin-bottom:2px;}
+.ot-s{font-size:11px;opacity:.85;font-family:var(--mo);}
+.ot-st{font-size:11px;font-weight:700;color:var(--acc);text-transform:uppercase;letter-spacing:1px;font-family:var(--mo);padding:10px 22px 4px;background:var(--bl);border-bottom:1px solid var(--b);}
+.ot-row{display:flex;justify-content:space-between;align-items:flex-start;padding:9px 22px;border-bottom:1px solid var(--bl);flex-wrap:wrap;gap:6px;}
+.ot-row:last-child{border-bottom:none;}
+.ot-k{font-size:12px;font-weight:700;color:var(--m2);min-width:160px;font-family:var(--mo);text-transform:uppercase;letter-spacing:.5px;}
+.ot-v{font-size:13px;font-weight:600;color:var(--t);text-align:right;}
+.sig-box{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px 22px;border-top:1px solid var(--b);}
+.sig-line{border-top:1.5px solid var(--b);padding-top:6px;font-size:11px;font-weight:600;color:var(--m2);font-family:var(--mo);text-align:center;}
+
+/* CGROUP */
+.cg{background:var(--s);border:1px solid var(--b);border-radius:var(--r);margin-bottom:9px;overflow:hidden;box-shadow:var(--sh);}
+.cgh{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;transition:background .11s;}
+.cgh:hover{background:var(--bl);}
+.cgav{width:32px;height:32px;border-radius:7px;background:var(--accl);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--acc);flex-shrink:0;font-family:var(--mo);}
+.cgn{font-size:13px;font-weight:700;color:var(--t);flex:1;}
+.cgs{font-size:11px;color:var(--m2);margin-top:1px;}
+.cga{color:var(--mu);font-size:11px;transition:transform .16s;}
+.cga.o{transform:rotate(90deg);}
+.cgb{display:none;border-top:1px solid var(--b);}
+.cgb.o{display:block;}
+.cgrow{display:flex;align-items:center;gap:9px;padding:9px 14px;border-bottom:1px solid var(--bl);flex-wrap:wrap;}
+.cgrow:last-child{border-bottom:none;}
+
+/* FIREBASE STATUS BANNER */
+.fb-banner{display:flex;align-items:center;gap:10px;background:var(--accl);border:1px solid #a4cafe;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--acc);font-weight:600;}
+.fb-banner.err{background:var(--danl);border-color:#fca5a5;color:var(--dan);}
+.fb-banner.warn{background:var(--warnl);border-color:#fcd34d;color:var(--warn);}
+
+@media(max-width:1100px){.c3{grid-template-columns:1fr 1fr;}.mgrid{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:900px){.sb{width:52px;}.sb-nm,.sb-sub,.sb-con,.sbg,.sb-ft,.ni span:not(.ni-ic){display:none;}.main{margin-left:52px;padding:12px 9px;}.c2,.c3,.fgrid,.topt-grid{grid-template-columns:1fr;}.mgrid{grid-template-columns:repeat(2,1fr);}.wgrid{grid-template-columns:repeat(4,1fr);}}
+.hidden{display:none!important;}
+@media print{.sb,.ph-a,.btn,.ab,.pag,.wnav,.ytabs{display:none!important;}.main{margin-left:0!important;padding:8px!important;}.sec{display:block!important;}}
+</style>
+</head>
+<body>
+<div id="ls"><div class="spin"></div><div class="ltxt">STI — Conectando con Firebase…</div><div class="lsub" id="ls-sub">Inicializando base de datos en la nube</div></div>
+
+<nav class="sb">
+  <div class="sb-logo">
+    <div class="sb-ico"><span>STI</span></div>
+    <div>
+      <div class="sb-nm">SERVICIO TÉCNICO INTEGRAL</div>
+      <div class="sb-sub">v6.0 · Firebase RT</div>
+      <div class="sb-con">
+        <div class="con-dot" id="con-dot"></div>
+        <span class="con-lbl" id="con-lbl">Conectando…</span>
+      </div>
+    </div>
+  </div>
+  <div class="sb-nav">
+    <div class="sbg">Principal</div>
+    <div class="ni on" onclick="go('dashboard',this)"><span class="ni-ic">📊</span><span>Dashboard</span></div>
+    <div class="ni" onclick="go('clientes',this)"><span class="ni-ic">🏥</span><span>Clientes / Sucursales</span></div>
+    <div class="ni" onclick="go('registros',this)"><span class="ni-ic">📋</span><span>Registros</span><span class="ni-bd hidden" id="bv"></span></div>
+    <div class="sbg">Reportes</div>
+    <div class="ni" onclick="go('reporte',this)"><span class="ni-ic">📅</span><span>Reporte Año / Mes</span></div>
+    <div class="ni" onclick="go('cruzayala',this)"><span class="ni-ic">🏢</span><span>Cruz Ayala SRL</span></div>
+    <div class="ni" onclick="go('ventas',this)"><span class="ni-ic">🛒</span><span>Equipos en Venta</span></div>
+    <div class="sbg">Mantenimientos</div>
+    <div class="ni" onclick="go('agendar',this)"><span class="ni-ic">🗓</span><span>Agendar</span></div>
+    <div class="ni" onclick="go('agenda',this)"><span class="ni-ic">📆</span><span>Agenda Semanal</span></div>
+    <div class="sbg">Sistema</div>
+    <div class="ni" onclick="go('nuevo',this)"><span class="ni-ic">➕</span><span>Nuevo Equipo</span></div>
+    <div class="ni" onclick="go('exportar',this)"><span class="ni-ic">💾</span><span>Exportar</span></div>
+  </div>
+  <div class="sb-ft">🔥 Firebase · basededatos-688db</div>
+</nav>
+
+<main class="main">
+
+<section id="sec-dashboard" class="sec on">
+  <div class="ph">
+    <div><div class="ph-t">SERVICIO TÉCNICO STI</div><div class="ph-s" id="today-lbl"></div></div>
+    <div class="ph-a">
+      <button class="btn bg2 bsm" onclick="renderDash()">🔄 Actualizar</button>
+      <button class="btn bp bsm" onclick="go('agendar',document.querySelectorAll('.ni')[7])">🗓 Agendar</button>
+    </div>
+  </div>
+  <div id="fb-status"></div>
+  <div class="kg" id="kgrid"></div>
+  <div class="crow c2">
+    <div class="cc"><div class="ch"><div><div class="ct">Estado General</div><div class="cst">Todos los equipos</div></div><span class="cp" id="cp1"></span></div><canvas id="cEst"></canvas></div>
+    <div class="cc"><div class="ch"><div><div class="ct">Por Ciudad</div><div class="cst">Distribución</div></div><span class="cp" id="cp2"></span></div><canvas id="cCiu"></canvas></div>
+  </div>
+  <div class="crow c3">
+    <div class="cc"><div class="ch"><div><div class="ct">Por Ingeniero</div></div></div><canvas id="cEnc"></canvas></div>
+    <div class="cc"><div class="ch"><div><div class="ct">Modelos</div></div></div><canvas id="cMod"></canvas></div>
+    <div class="cc"><div class="ch"><div><div class="ct">Próximos Mantenimientos</div></div></div><div id="next-list" style="max-height:175px;overflow-y:auto;"></div></div>
+  </div>
+</section>
+
+<section id="sec-clientes" class="sec">
+  <div class="ph"><div><div class="ph-t">Clientes y Sucursales</div></div>
+    <div class="ph-a">
+      <input class="sinp" id="cli-s" placeholder="Buscar cliente…" oninput="renderCli()">
+      <select class="fs" id="cli-ciu" onchange="renderCli()">
+        <option value="">Todas las ciudades</option>
+      </select>
+    </div>
+  </div>
+  <div id="cli-list"></div>
+</section>
+
+<section id="sec-registros" class="sec">
+  <div class="ph"><div><div class="ph-t">Base de Datos</div><div class="ph-s">Datos en tiempo real · Firebase</div></div>
+    <div class="ph-a"><button class="btn bg2 bsm" onclick="exportCSV()">⬇ CSV</button><button class="btn bp bsm" onclick="go('nuevo',document.querySelectorAll('.ni')[9])">➕ Nuevo</button></div>
+  </div>
+  <div class="tc">
+    <div class="th2"><div><div class="tt">Equipos</div><div class="tc-c" id="tbl-cnt"></div></div>
+      <input class="sinp" id="srch" placeholder="Buscar cliente, serial, AF…" oninput="applyF()">
+    </div>
+    <div class="fbar">
+      <select class="fs" id="f-est" onchange="applyF()"><option value="">Todos estados</option><option>Al día</option><option>Vencido</option><option>Retirado</option><option>P/INSTALAR</option><option>P/RETIRO</option></select>
+      <select class="fs" id="f-ciu" onchange="applyF()"><option value="">Todas ciudades</option></select>
+      <select class="fs" id="f-ing" onchange="applyF()"><option value="">Todos ingenieros</option></select>
+      <select class="fs" id="f-mod" onchange="applyF()"><option value="">Todos modelos</option>
+        <option>AIA 900</option><option>AIA 2000</option><option>ALIFAX</option><option>AFIAS</option>
+        <option>BCA</option><option>BOULE/MEDONIC</option><option>MINDRAY</option></select>
+      <button class="btn bg2 bsm" onclick="clrF()">✕ Limpiar</button>
+    </div>
+    <div class="tw"><table><thead><tr>
+      <th onclick="srt('cliente')">CLIENTE</th><th onclick="srt('serial')">SERIAL</th>
+      <th>AF</th><th onclick="srt('equipo')">MODELO</th><th onclick="srt('ultimo_mant')">ÚLT.MANT</th>
+      <th onclick="srt('proximo_mant')">PRÓX.MANT</th><th onclick="srt('estado')">ESTADO</th>
+      <th onclick="srt('ciudad')">CIUDAD</th><th onclick="srt('ingeniero')">INGENIERO</th><th>ACT.</th>
+    </tr></thead><tbody id="tbody"></tbody></table></div>
+    <div class="pag"><span class="pgi" id="pgi"></span><div style="display:flex;gap:3px" id="pgb"></div></div>
+  </div>
+</section>
+
+<section id="sec-reporte" class="sec">
+  <div class="ph"><div><div class="ph-t">Reporte Mensual</div><div class="ph-s">Vencimientos por año y mes</div></div>
+    <div class="ph-a"><button class="btn bg2 bsm" onclick="exportRep()">⬇ CSV</button></div>
+  </div>
+  <div class="ytabs" id="ytabs"></div>
+  <div class="mgrid" id="mgrid"></div>
+  <div class="dbox" id="rep-det"><div class="dh"><div class="tt">Selecciona un mes</div></div></div>
+</section>
+
+<section id="sec-cruzayala" class="sec">
+  <div class="ph"><div><div class="ph-t">Cruz Ayala SRL</div></div>
+    <div class="ph-a"><button class="btn bg2 bsm" onclick="exportCA()">⬇ Exportar</button></div>
+  </div>
+  <div id="ca-content"></div>
+</section>
+
+<section id="sec-ventas" class="sec">
+  <div class="ph"><div><div class="ph-t">Equipos en Venta / Comodato</div></div></div>
+  <div id="venta-ct"></div>
+</section>
+
+<section id="sec-agendar" class="sec">
+  <div class="ph"><div><div class="ph-t">Agendar Mantenimiento</div><div class="ph-s">Se guarda en Firebase en tiempo real</div></div></div>
+  <div class="sform">
+    <div class="fst">🔧 Tipo de Mantenimiento</div>
+    <div class="topt-grid">
+      <div class="topt prev" onclick="selTipo(this,'Preventivo')"><div class="topt-ic">🛡️</div><div class="topt-lb">Preventivo</div><div class="topt-sub">Periódico</div></div>
+      <div class="topt corr" onclick="selTipo(this,'Correctivo')"><div class="topt-ic">🔧</div><div class="topt-lb">Correctivo</div><div class="topt-sub">Falla/Avería</div></div>
+      <div class="topt pred" onclick="selTipo(this,'Predictivo')"><div class="topt-ic">🔍</div><div class="topt-lb">Predictivo</div><div class="topt-sub">Monitoreo</div></div>
+      <div class="topt inst" onclick="selTipo(this,'Instalación')"><div class="topt-ic">📦</div><div class="topt-lb">Instalación</div><div class="topt-sub">Puesta en marcha</div></div>
+    </div>
+    <div class="fst" style="margin-top:4px;">🏥 Cliente y Equipo</div>
+    <div class="fgrid">
+      <div class="fg"><label>Buscar Cliente <span class="req">*</span></label>
+        <input type="text" id="ag-ci" placeholder="Escribir nombre…" oninput="filtAgCli()">
+        <select id="ag-cl" onchange="loadEqCli()" style="margin-top:4px"><option value="">— Seleccionar —</option></select>
+      </div>
+      <div class="fg"><label>Equipo / Serial <span class="req">*</span></label>
+        <select id="ag-eq" onchange="calcDur()"><option value="">— Seleccionar —</option></select>
+      </div>
+      <div class="fg"><label>Ingeniero <span class="req">*</span></label>
+        <select id="ag-ing"><option value="">—</option>
+          <option>JOSUE</option><option>ANTHONY</option><option>PETER</option>
+          <option>DANIEL</option><option>YANFRANK</option><option>ISAEL</option>
+        </select>
+      </div>
+      <div class="fg"><label>Prioridad</label>
+        <select id="ag-prior"><option>Normal</option><option>Alta</option><option>Urgente</option><option>Baja</option></select>
+      </div>
+    </div>
+    <div class="fst" style="margin-top:4px;">📅 Fecha y Hora</div>
+    <div class="fgrid">
+      <div class="fg"><label>Fecha <span class="req">*</span></label><input type="date" id="ag-fecha" onchange="calcDur()"></div>
+      <div class="fg"><label>Ciudad</label>
+        <select id="ag-ciudad"><option value="">—</option>
+          <option>SANTIAGO</option><option>LA VEGA</option><option>SFC</option><option>NAGUA</option>
+          <option>MAO</option><option>POP</option><option>BONAO</option><option>CRUZ AYALA</option>
+          <option>PUERTO PLATA</option><option>SAN FRANCISCO</option><option>MOCA</option><option>ESPERANZA</option>
+        </select>
+      </div>
+    </div>
+    <div class="fg" style="margin-bottom:12px;"><label>Hora de Inicio <span class="req">*</span></label>
+      <div class="tslots" id="tslots" style="margin-top:6px;"></div>
+    </div>
+    <div class="fst" style="margin-top:4px;">⏱ Tiempo Estimado</div>
+    <div class="tip" id="dur-tip">Selecciona el equipo para ver la duración recomendada.</div>
+    <div class="dopts" id="dopts"></div>
+    <div class="fgrid" style="margin-top:14px;">
+      <div class="fg"><label>Observaciones</label><textarea id="ag-obs" placeholder="Motivo o síntomas observados…"></textarea></div>
+      <div class="fg">
+        <label>Próximo Mant. (auto +6m)</label>
+        <input type="date" id="ag-prox" style="background:var(--okl);border-color:#6ee7b7">
+        <label style="margin-top:10px">N° de Orden</label>
+        <input type="text" id="ag-folio" placeholder="STI-auto">
+      </div>
+    </div>
+    <div class="brow">
+      <button class="btn bg2" onclick="clrAg()">Limpiar</button>
+      <button class="btn bg2" onclick="prevOT()">👁 Vista Previa</button>
+      <button class="btn bp" onclick="saveAg()">✅ Guardar en Firebase</button>
+    </div>
+  </div>
+  <div id="ot-preview" class="hidden">
+    <div class="ot-wrap">
+      <div class="ot-hdr"><div class="ot-t" id="ot-title"></div><div class="ot-s" id="ot-folio"></div></div>
+      <div id="ot-body"></div>
+      <div class="sig-box"><div><div class="sig-line">FIRMA INGENIERO TÉCNICO</div></div><div><div class="sig-line">FIRMA REPRESENTANTE CLIENTE</div></div></div>
+    </div>
+    <div class="brow" style="margin-top:10px;">
+      <button class="btn bg2" onclick="document.getElementById('ot-preview').classList.add('hidden')">Cerrar</button>
+      <button class="btn bp" onclick="window.print()">🖨 Imprimir</button>
+    </div>
+  </div>
+</section>
+
+<section id="sec-agenda" class="sec">
+  <div class="ph"><div><div class="ph-t">Agenda Semanal</div><div class="ph-s">Tiempo real · Firebase</div></div>
+    <div class="ph-a">
+      <button class="btn bg2 bsm" onclick="exportAgenda()">⬇ CSV</button>
+      <button class="btn bp bsm" onclick="go('agendar',document.querySelectorAll('.ni')[7])">➕ Nuevo</button>
+    </div>
+  </div>
+  <div style="display:flex;gap:7px;margin-bottom:12px;flex-wrap:wrap;">
+    <select class="fs" id="ag-f-ing" onchange="renderAgenda()"><option value="">Todos ingenieros</option><option>JOSUE</option><option>ANTHONY</option><option>PETER</option><option>DANIEL</option><option>YANFRANK</option><option>ISAEL</option></select>
+    <select class="fs" id="ag-f-tipo" onchange="renderAgenda()"><option value="">Todos tipos</option><option>Preventivo</option><option>Correctivo</option><option>Predictivo</option><option>Instalación</option></select>
+  </div>
+  <div class="wnav">
+    <button class="btn bg2 bsm" onclick="chW(-1)">← Anterior</button>
+    <div class="wlbl" id="wlbl"></div>
+    <button class="btn bg2 bsm" onclick="chW(1)">Siguiente →</button>
+  </div>
+  <div class="wgrid" id="wgrid"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+    <span class="wev prev" style="font-size:11px;padding:4px 10px;">🛡 Preventivo</span>
+    <span class="wev corr" style="font-size:11px;padding:4px 10px;">🔧 Correctivo</span>
+    <span class="wev pred" style="font-size:11px;padding:4px 10px;">🔍 Predictivo</span>
+    <span class="wev inst" style="font-size:11px;padding:4px 10px;">📦 Instalación</span>
+    <span class="wev comp" style="font-size:11px;padding:4px 10px;">✅ Completado</span>
+  </div>
+  <div class="tc">
+    <div class="th2"><div class="tt">Mantenimientos Agendados</div><div class="tc-c" id="ag-cnt"></div></div>
+    <div class="tw"><table><thead><tr>
+      <th>FOLIO</th><th>TIPO</th><th>CLIENTE</th><th>SERIAL</th><th>FECHA</th><th>HORA</th><th>DUR.</th><th>INGENIERO</th><th>ESTADO</th><th>PRIOR.</th><th>ACT.</th>
+    </tr></thead><tbody id="ag-tbody"></tbody></table></div>
+  </div>
+</section>
+
+<section id="sec-nuevo" class="sec">
+  <div class="ph"><div><div class="ph-t" id="ftitl">Nuevo Equipo</div></div></div>
+  <div class="fc">
+    <div class="fst">📋 Datos del Equipo → se guardará en Firebase</div>
+    <input type="hidden" id="eid">
+    <div class="fgrid">
+      <div class="fg" style="grid-column:1/-1"><label>Cliente <span class="req">*</span></label><input type="text" id="f-cli" placeholder="Nombre completo"></div>
+      <div class="fg"><label>Serial <span class="req">*</span></label><input type="text" id="f-ser" placeholder="Ej: 10172106R"></div>
+      <div class="fg"><label>AF</label><input type="text" id="f-af" placeholder="Ej: AF877"></div>
+      <div class="fg" style="grid-column:1/-1"><label>Equipo</label>
+        <select id="f-eq">
+          <option>INMUNOASSAY ANALYZER AIA 900  TOSOH RB</option>
+          <option>INMUNOASSAY ANALYZER AIA 2000 RB</option>
+          <option>INMUNOASSAY ANALYZER AIA 2000 NUEVO</option>
+          <option>ALIFAX ANALIZADOR ESR ROLLER 20 MC</option>
+          <option>ALIFAX MICROBIOLOGY FULL AUTOMATED INSTRUMENT ALFRED 60/AST</option>
+          <option>ALIFAX HB&amp;L UROQUATTRO LIGHT</option>
+          <option>ALIFAX MICROBIOLOGY IDENTIFICATION BACTERIA INSTRUMENT I-DONE</option>
+          <option>AFIAS-10 ANALYZER</option><option>AFIAS-6 ANALYZER</option>
+          <option>ANALIZADOR DE COAGULACION  AUTOMATIZADO BCA-1000</option>
+          <option>ANALIZADOR DE COAGULACION  AUTOMATIZADO BCA-2000</option>
+          <option>BOULE MEDONIC M-SERIES</option><option>MEDONIC ANALIZADOR M32S</option>
+          <option>MEDONIC SERIE M32M</option>
+          <option>MINDRAY CL-900i ANALIZADOR DE INMUNOENSAYO CHEMILUMINESCENCE</option>
+          <option>MINDRAY HEMATOLOFY ANALYZER BC-5390</option>
+          <option>MR BC-700 AUTO HEMATOLOGY ANALYZER (5DIF + ESR)</option>
+          <option>MR BC-760 AUTO HEMATOLOGY ANALYZER (6DIF + ESR)</option>
+          <option>MINDRAY HEMATOLOGY ANALYZER BC-720</option>
+          <option>URINALSYS SYSTEM FUS-100 &amp; H-800</option>
+        </select>
+      </div>
+      <div class="fg"><label>Ciudad</label>
+        <select id="f-ciu-f"><option value="">—</option>
+          <option>SANTIAGO</option><option>LA VEGA</option><option>SFC</option><option>NAGUA</option>
+          <option>MAO</option><option>POP</option><option>BONAO</option><option>CRUZ AYALA</option>
+          <option>PUERTO PLATA</option><option>SAN FRANCISCO</option><option>MOCA</option><option>ESPERANZA</option>
+        </select>
+      </div>
+      <div class="fg"><label>Ingeniero</label>
+        <select id="f-ing-f"><option value="">—</option>
+          <option>JOSUE</option><option>ANTHONY</option><option>PETER</option>
+          <option>DANIEL</option><option>YANFRANK</option><option>ISAEL</option><option>RETIRAR</option>
+        </select>
+      </div>
+      <div class="fg"><label>Estado</label>
+        <select id="f-est-f"><option value="">—</option><option>Al día</option><option>Vencido</option><option>Retirado</option><option>P/INSTALAR</option><option>P/RETIRO</option></select>
+      </div>
+      <div class="fg"><label>Ventas/Comodato</label>
+        <select id="f-vent"><option value="">No aplica</option><option>VENTA</option><option>COMODATO</option></select>
+      </div>
+      <div class="fg"><label>Último Mant.</label><input type="date" id="f-ult" onchange="aP('f-ult','f-prox')"></div>
+      <div class="fg"><label>Próximo Mant. (auto +6m)</label><input type="date" id="f-prox" style="background:var(--okl)"></div>
+    </div>
+    <div class="brow"><button class="btn bg2" onclick="clrForm()">Cancelar</button><button class="btn bp" onclick="saveRec()">💾 Guardar en Firebase</button></div>
+  </div>
+</section>
+
+<section id="sec-exportar" class="sec">
+  <div class="ph"><div><div class="ph-t">Exportar</div></div></div>
+  <div class="fc"><div class="fst">⬇ Descargar datos</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:9px;">
+      <div onclick="exportCSV()" style="background:var(--bl);border:1.5px solid var(--b);border-radius:8px;padding:16px;text-align:center;cursor:pointer;transition:border .12s" onmouseover="this.style.borderColor='var(--acc)'" onmouseout="this.style.borderColor='var(--b)'"><div style="font-size:26px;margin-bottom:6px">📊</div><div style="font-size:13px;font-weight:700">CSV Equipos</div></div>
+      <div onclick="exportJSON()" style="background:var(--bl);border:1.5px solid var(--b);border-radius:8px;padding:16px;text-align:center;cursor:pointer;transition:border .12s" onmouseover="this.style.borderColor='var(--acc)'" onmouseout="this.style.borderColor='var(--b)'"><div style="font-size:26px;margin-bottom:6px">🔷</div><div style="font-size:13px;font-weight:700">JSON</div></div>
+      <div onclick="exportRep()" style="background:var(--bl);border:1.5px solid var(--b);border-radius:8px;padding:16px;text-align:center;cursor:pointer;transition:border .12s" onmouseover="this.style.borderColor='var(--acc)'" onmouseout="this.style.borderColor='var(--b)'"><div style="font-size:26px;margin-bottom:6px">📅</div><div style="font-size:13px;font-weight:700">Reporte</div></div>
+      <div onclick="exportAgenda()" style="background:var(--bl);border:1.5px solid var(--b);border-radius:8px;padding:16px;text-align:center;cursor:pointer;transition:border .12s" onmouseover="this.style.borderColor='var(--acc)'" onmouseout="this.style.borderColor='var(--b)'"><div style="font-size:26px;margin-bottom:6px">🗓</div><div style="font-size:13px;font-weight:700">Agenda</div></div>
+    </div>
+  </div>
+  <div class="fc"><div class="fst">🔄 Sincronización Firebase</div>
+    <p style="font-size:13px;color:var(--m2);margin-bottom:12px;">Los datos se sincronizan automáticamente en tiempo real. También puedes forzar la carga inicial:</p>
+    <div style="display:flex;gap:9px;flex-wrap:wrap;">
+      <button class="btn bp" onclick="seedFirebase()">🌱 Cargar datos iniciales a Firebase</button>
+      <button class="btn bg2" onclick="clearAndReseed()">🔄 Limpiar y recargar todo</button>
+    </div>
+    <div id="seed-status" style="margin-top:10px;font-size:13px;color:var(--m2);"></div>
+  </div>
+</section>
+
+</main>
+
+<div id="modal" class="mo hidden">
+  <div class="mb"><div class="mtitle">✏️ Editar Equipo · Firebase</div><input type="hidden" id="mid">
+    <div class="fgrid">
+      <div class="fg" style="grid-column:1/-1"><label>Cliente</label><input type="text" id="m-cli"></div>
+      <div class="fg"><label>Serial</label><input type="text" id="m-ser"></div>
+      <div class="fg"><label>AF</label><input type="text" id="m-af"></div>
+      <div class="fg" style="grid-column:1/-1"><label>Equipo</label>
+        <select id="m-eq">
+          <option>INMUNOASSAY ANALYZER AIA 900  TOSOH RB</option><option>INMUNOASSAY ANALYZER AIA 2000 RB</option>
+          <option>INMUNOASSAY ANALYZER AIA 2000 NUEVO</option><option>ALIFAX ANALIZADOR ESR ROLLER 20 MC</option>
+          <option>ALIFAX MICROBIOLOGY FULL AUTOMATED INSTRUMENT ALFRED 60/AST</option><option>ALIFAX HB&amp;L UROQUATTRO LIGHT</option>
+          <option>ALIFAX MICROBIOLOGY IDENTIFICATION BACTERIA INSTRUMENT I-DONE</option><option>AFIAS-10 ANALYZER</option><option>AFIAS-6 ANALYZER</option>
+          <option>ANALIZADOR DE COAGULACION  AUTOMATIZADO BCA-1000</option><option>ANALIZADOR DE COAGULACION  AUTOMATIZADO BCA-2000</option>
+          <option>BOULE MEDONIC M-SERIES</option><option>MEDONIC ANALIZADOR M32S</option><option>MEDONIC SERIE M32M</option>
+          <option>MINDRAY CL-900i ANALIZADOR DE INMUNOENSAYO CHEMILUMINESCENCE</option><option>MINDRAY HEMATOLOFY ANALYZER BC-5390</option>
+          <option>MR BC-700 AUTO HEMATOLOGY ANALYZER (5DIF + ESR)</option><option>MR BC-760 AUTO HEMATOLOGY ANALYZER (6DIF + ESR)</option>
+          <option>MINDRAY HEMATOLOGY ANALYZER BC-720</option><option>URINALSYS SYSTEM FUS-100 &amp; H-800</option>
+        </select>
+      </div>
+      <div class="fg"><label>Ciudad</label><select id="m-ciu"><option value="">—</option><option>SANTIAGO</option><option>LA VEGA</option><option>SFC</option><option>NAGUA</option><option>MAO</option><option>POP</option><option>BONAO</option><option>CRUZ AYALA</option><option>PUERTO PLATA</option><option>SAN FRANCISCO</option><option>MOCA</option><option>ESPERANZA</option></select></div>
+      <div class="fg"><label>Ingeniero</label><select id="m-ing"><option value="">—</option><option>JOSUE</option><option>ANTHONY</option><option>PETER</option><option>DANIEL</option><option>YANFRANK</option><option>ISAEL</option><option>RETIRAR</option></select></div>
+      <div class="fg"><label>Estado</label><select id="m-est"><option value="">—</option><option>Al día</option><option>Vencido</option><option>Retirado</option><option>P/INSTALAR</option><option>P/RETIRO</option></select></div>
+      <div class="fg"><label>Ventas</label><select id="m-vent"><option value="">No aplica</option><option>VENTA</option><option>COMODATO</option></select></div>
+      <div class="fg"><label>Último Mant.</label><input type="date" id="m-ult" onchange="aP('m-ult','m-prox')"></div>
+      <div class="fg"><label>Próximo Mant.</label><input type="date" id="m-prox" style="background:var(--okl)"></div>
+    </div>
+    <div class="brow" style="margin-top:12px;"><button class="btn bg2" onclick="closeM()">Cancelar</button><button class="btn bd bsm" onclick="delM()">🗑 Eliminar</button><button class="btn bp" onclick="updRec()">✅ Guardar</button></div>
+  </div>
+</div>
+
+<div id="modal-ot" class="mo hidden">
+  <div class="mb">
+    <div class="ot-wrap"><div class="ot-hdr"><div class="ot-t" id="mot-title"></div><div class="ot-s" id="mot-folio"></div></div><div id="mot-body"></div>
+      <div class="sig-box"><div><div class="sig-line">FIRMA INGENIERO TÉCNICO</div></div><div><div class="sig-line">FIRMA REPRESENTANTE CLIENTE</div></div></div>
+    </div>
+    <div class="brow" style="margin-top:10px;"><button class="btn bg2" onclick="document.getElementById('modal-ot').classList.add('hidden')">Cerrar</button><button class="btn bp" onclick="window.print()">🖨 Imprimir</button></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+//  FIREBASE CONFIGURATION
+// ══════════════════════════════════════════════════
+const firebaseConfig = {
+  databaseURL: "https://basededatos-688db-default-rtdb.firebaseio.com"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const svRef = db.ref('servicio');
+const mantRef = db.ref('mantenimientos');
+
+const INITIAL_DATA = []; // Removido como solicitaste ya que están en la base de datos
+
+// ══════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════
+let AR = [], FR = [], MR = [];
+let curPg = 1, sC = 'cliente', sD = 1, charts = {};
+let curRY = new Date().getFullYear(), wOff = 0;
+let selTipoV = '', selTimeV = '', selDurV = 0;
+const PG = 15;
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const DIAS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const TIMES = ['7:00 AM','7:30 AM','8:00 AM','8:30 AM','9:00 AM','9:30 AM','10:00 AM','10:30 AM','11:00 AM','11:30 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM','5:00 PM'];
+
+// ══════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════
+function getDur(eq){const e=(eq||'').toUpperCase();if(e.includes('AIA 900'))return 6;if(e.includes('AIA 2000'))return 8;if(e.includes('ROLLER'))return 2;if(e.includes('ALFRED'))return 4;if(e.includes('UROQUATTRO'))return 2;if(e.includes('AFIAS')||e.includes('I-DONE'))return 4;if(e.includes('BCA'))return 3;if(e.includes('MEDONIC')||e.includes('BOULE'))return 2;if(e.includes('MINDRAY'))return 3;if(e.includes('BC-760')||e.includes('BC-700'))return 3;return 4;}
+function aP(a,b){const v=document.getElementById(a).value;if(!v)return;const d=new Date(v);d.setMonth(d.getMonth()+6);document.getElementById(b).value=d.toISOString().split('T')[0];}
+function setConStatus(status, label){
+  const dot = document.getElementById('con-dot');
+  const lbl = document.getElementById('con-lbl');
+  dot.className = 'con-dot ' + status;
+  lbl.textContent = label;
+}
+function showFbBanner(msg, type='info'){
+  const el = document.getElementById('fb-status');
+  if(!el) return;
+  if(!msg){el.innerHTML='';return;}
+  el.innerHTML = `<div class="fb-banner ${type==='err'?'err':type==='warn'?'warn':''}">${msg}</div>`;
+  if(type==='ok') setTimeout(()=>{el.innerHTML='';}, 4000);
+}
+
+// ══════════════════════════════════════════════════
+//  FIREBASE LISTENERS (tiempo real)
+// ══════════════════════════════════════════════════
+function initListeners(){
+  document.getElementById('ls-sub').textContent = 'Escuchando cambios en tiempo real…';
+  setConStatus('sync','Conectando…');
+
+  // Listener equipos
+  svRef.on('value', snap => {
+    const data = snap.val();
+    if(data){
+      AR = Object.entries(data).map(([fbKey, val]) => ({...val, fbKey}));
+      // Auto-check vencidos
+      const today = new Date().toISOString().split('T')[0];
+      AR.forEach(r => {
+        if(r.proximo_mant && r.proximo_mant.match(/^\d{4}/) && r.proximo_mant < today && r.estado === 'Al día'){
+          svRef.child(r.fbKey).update({estado: 'Vencido'});
+        }
+      });
+      AR.sort((a,b)=>(a.cliente||'').localeCompare(b.cliente||''));
+      applyF();
+      renderDash();
+      setConStatus('ok', `${AR.length} equipos`);
+      document.getElementById('ls').style.display='none';
+      showFbBanner(`🔥 Firebase conectado · ${AR.length} equipos en tiempo real`, 'ok');
+    } else {
+      // No hay datos — ofrecer seed
+      document.getElementById('ls').style.display='none';
+      setConStatus('err','Sin datos');
+      showFbBanner('⚠️ Base de datos vacía. Ve a <b>Exportar → Cargar datos iniciales</b> para importar los 144 equipos.','warn');
+    }
+    popFilt();
+  }, err => {
+    console.error('Firebase error:', err);
+    setConStatus('err','Error');
+    document.getElementById('ls').style.display='none';
+    showFbBanner(`❌ Error Firebase: ${err.message}. Verifica las reglas de la base de datos.`, 'err');
+  });
+
+  // Listener mantenimientos
+  mantRef.on('value', snap => {
+    const data = snap.val();
+    MR = data ? Object.entries(data).map(([fbKey, val]) => ({...val, fbKey})).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')||((a.hora||'').localeCompare(b.hora||''))) : [];
+  });
+}
+
+// ══════════════════════════════════════════════════
+//  SEED — cargar datos iniciales a Firebase
+// ══════════════════════════════════════════════════
+async function seedFirebase(){
+  const el = document.getElementById('seed-status');
+  if(!confirm(`¿Cargar los ${INITIAL_DATA.length} equipos a Firebase? Esto añadirá los datos a la base.`)) return;
+  el.innerHTML = '⏳ Cargando… por favor espera.';
+  try {
+    let count = 0;
+    for(const r of INITIAL_DATA){
+      await svRef.push({
+        cliente: r.cliente||'',serial: r.serial||'',sorter: r.sorter||'',af: r.af||'',
+        equipo: r.equipo||'',ultimo_mant: r.ultimo_mant||'',proximo_mant: r.proximo_mant||'',
+        estado: r.estado||'',ciudad: r.ciudad||'',ventas: r.ventas||'',ingeniero: r.ingeniero||'',
+        creado: new Date().toISOString()
+      });
+      count++;
+      el.innerHTML = `⏳ Cargando ${count}/${INITIAL_DATA.length}…`;
+    }
+    el.innerHTML = `✅ ${count} equipos cargados exitosamente en Firebase.`;
+    alert2(`✅ ${count} equipos importados a Firebase.`);
+  } catch(e){
+    el.innerHTML = `❌ Error: ${e.message}`;
+    alert2(`Error al cargar: ${e.message}`, 'error');
+  }
+}
+
+async function clearAndReseed(){
+  if(!confirm('⚠️ ¿Borrar TODOS los equipos y recargar los datos iniciales?')) return;
+  if(!confirm('¿Estás seguro? Esta acción es irreversible.')) return;
+  const el = document.getElementById('seed-status');
+  try {
+    el.innerHTML = '🗑 Limpiando base de datos…';
+    await svRef.remove();
+    el.innerHTML = '⏳ Recargando datos…';
+    await new Promise(r=>setTimeout(r,500));
+    await seedFirebase();
+  } catch(e){
+    el.innerHTML = `❌ Error: ${e.message}`;
+  }
+}
+
+// ══════════════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════════════
+function go(n,el){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+  document.getElementById('sec-'+n).classList.add('on');
+  document.querySelectorAll('.ni').forEach(x=>x.classList.remove('on'));
+  if(el)el.classList.add('on');
+  const m={registros:renderTbl,dashboard:renderDash,clientes:renderCli,reporte:renderRep,cruzayala:renderCA,ventas:renderVt,agenda:()=>{renderAgenda();renderAgTbl();}};
+  if(m[n])m[n]();
+}
+
+// ══════════════════════════════════════════════════
+//  FILTERS
+// ══════════════════════════════════════════════════
+let filtersPopulated = false;
+function popFilt(){
+  if(filtersPopulated) return;
+  const fc=document.getElementById('f-ciu'), fi=document.getElementById('f-ing'), cc=document.getElementById('cli-ciu');
+  // Clear existing options
+  while(fc.options.length>1)fc.remove(1);
+  while(fi.options.length>1)fi.remove(1);
+  if(cc) while(cc.options.length>1)cc.remove(1);
+
+  const ciuSet = [...new Set(AR.map(r=>r.ciudad).filter(Boolean))].sort();
+  ciuSet.forEach(v=>{
+    const o=document.createElement('option');o.textContent=v;fc.appendChild(o);
+    if(cc){ const o2=document.createElement('option');o2.textContent=v;cc.appendChild(o2); }
+  });
+  
+  [...new Set(AR.map(r=>r.ingeniero).filter(Boolean))].sort().forEach(v=>{const o=document.createElement('option');o.textContent=v;fi.appendChild(o);});
+  filtersPopulated=true;
+}
+function applyF(){
+  const sq=(document.getElementById('srch')?.value||'').toLowerCase();
+  const est=document.getElementById('f-est')?.value||'';
+  const ciu=document.getElementById('f-ciu')?.value||'';
+  const ing=document.getElementById('f-ing')?.value||'';
+  const mod=document.getElementById('f-mod')?.value||'';
+  FR=AR.filter(r=>{
+    const m=!sq||(r.cliente||'').toLowerCase().includes(sq)||(r.serial||'').toLowerCase().includes(sq)||(r.af||'').toLowerCase().includes(sq);
+    const eu=(r.equipo||'').toUpperCase();
+    const mm=!mod||(
+      mod==='AIA 900'?eu.includes('AIA 900'):mod==='AIA 2000'?eu.includes('AIA 2000'):
+      mod==='ALIFAX'?eu.includes('ALIFAX'):mod==='AFIAS'?eu.includes('AFIAS'):
+      mod==='BCA'?eu.includes('BCA'):mod==='BOULE/MEDONIC'?(eu.includes('BOULE')||eu.includes('MEDONIC')):
+      mod==='MINDRAY'?eu.includes('MINDRAY'):true
+    );
+    return m&&(!est||(r.estado||'')===est)&&(!ciu||(r.ciudad||'')===ciu)&&(!ing||(r.ingeniero||'')===ing)&&mm;
+  });
+  srtR();curPg=1;renderTbl();
+}
+function clrF(){document.getElementById('srch').value='';['f-est','f-ciu','f-ing','f-mod'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});applyF();}
+function srt(c){if(sC===c)sD*=-1;else{sC=c;sD=1;}srtR();renderTbl();}
+function srtR(){FR.sort((a,b)=>{const av=a[sC]||'',bv=b[sC]||'';return av.localeCompare(bv)*sD;});}
+
+// ══════════════════════════════════════════════════
+//  TABLE
+// ══════════════════════════════════════════════════
+function renderTbl(){
+  const tb=document.getElementById('tbody');if(!tb)return;
+  const st=(curPg-1)*PG,pg=FR.slice(st,st+PG);
+  tb.innerHTML=pg.map(r=>`<tr>
+    <td title="${r.cliente||''}" style="font-weight:700;color:var(--t)">${r.cliente||'—'}</td>
+    <td style="font-family:var(--mo);font-size:10px;color:var(--acc)">${r.serial||'—'}</td>
+    <td style="font-family:var(--mo);font-size:10px;color:var(--pur)">${r.af||'—'}</td>
+    <td>${eB(r.equipo)}</td>
+    <td style="color:var(--m2)">${r.ultimo_mant||'—'}</td>
+    <td style="font-weight:600">${r.proximo_mant||'—'}</td>
+    <td>${bE(r.estado)}</td>
+    <td>${r.ciudad||'—'}</td>
+    <td>${r.ingeniero?`<span style="background:var(--bl);border:1px solid var(--b);padding:2px 7px;border-radius:5px;font-size:10px;font-weight:700;font-family:var(--mo)">${r.ingeniero}</span>`:'—'}</td>
+    <td><button class="ab" onclick="openE('${r.fbKey}')">✏️</button><button class="ab del" onclick="delR('${r.fbKey}')">🗑️</button></td>
+  </tr>`).join('');
+  const tot=FR.length,maxP=Math.ceil(tot/PG)||1;
+  document.getElementById('tbl-cnt').textContent=`${tot} registros`;
+  document.getElementById('pgi').textContent=`${st+1}–${Math.min(st+PG,tot)} de ${tot}`;
+  const pb=document.getElementById('pgb');pb.innerHTML='';
+  const aB=(l,p,d,a)=>{const b=document.createElement('button');b.className='pb'+(a?' on':'');b.textContent=l;b.disabled=d;if(!d&&!a)b.onclick=()=>{curPg=p;renderTbl();};pb.appendChild(b);};
+  aB('←',curPg-1,curPg<=1);
+  pRng(curPg,maxP).forEach(p=>p==='…'?pb.appendChild(Object.assign(document.createElement('span'),{textContent:'…',style:'padding:0 3px;color:var(--mu)'})):aB(p,p,false,p===curPg));
+  aB('→',curPg+1,curPg>=maxP);
+}
+function pRng(c,m){if(m<=7)return Array.from({length:m},(_,i)=>i+1);if(c<=4)return[1,2,3,4,5,'…',m];if(c>=m-3)return[1,'…',m-4,m-3,m-2,m-1,m];return[1,'…',c-1,c,c+1,'…',m];}
+function bE(e){if(!e||!e.trim())return`<span class="ba bmu">—</span>`;if(e==='Al día')return`<span class="ba bok">✓ Al día</span>`;if(e==='Vencido')return`<span class="ba ber">✗ Vencido</span>`;if(e==='Retirado')return`<span class="ba brt">↩ Retirado</span>`;if(e==='P/INSTALAR')return`<span class="ba bsk">⚙ P/Instalar</span>`;if(e==='P/RETIRO')return`<span class="ba bwa">↩ P/Retiro</span>`;return`<span class="ba bmu">${e}</span>`;}
+function eB(e){if(!e)return'—';const eu=e.toUpperCase();if(eu.includes('AIA 900'))return`<span class="etag e9">AIA 900</span>`;if(eu.includes('AIA 2000'))return`<span class="etag e2">AIA 2000</span>`;if(eu.includes('ROLLER'))return`<span class="etag ea">ROLLER 20</span>`;if(eu.includes('ALFRED'))return`<span class="etag ea">ALFRED 60</span>`;if(eu.includes('UROQUATTRO'))return`<span class="etag eaq">UROQUATTRO</span>`;if(eu.includes('I-DONE'))return`<span class="etag ea">I-DONE</span>`;if(eu.includes('AFIAS-10'))return`<span class="etag eaf">AFIAS-10</span>`;if(eu.includes('AFIAS-6'))return`<span class="etag eaf">AFIAS-6</span>`;if(eu.includes('BCA'))return`<span class="etag ebca">BCA</span>`;if(eu.includes('MEDONIC')||eu.includes('BOULE'))return`<span class="etag ebo">MEDONIC</span>`;if(eu.includes('MINDRAY')||eu.includes('BC-760')||eu.includes('BC-700'))return`<span class="etag emr">MINDRAY</span>`;if(eu.includes('FUS-100'))return`<span class="etag ebo">FUS-100</span>`;if(eu.includes('CL-900'))return`<span class="etag emr">CL-900i</span>`;return`<span class="etag" style="background:var(--bl);color:var(--m2);border-color:var(--b)">${e.substring(0,10)}</span>`;}
+
+// ══════════════════════════════════════════════════
+//  CLIENTES
+// ══════════════════════════════════════════════════
+function renderCli(){
+  const sq=(document.getElementById('cli-s')?.value||'').toLowerCase();
+  const ciu=(document.getElementById('cli-ciu')?.value||'');
+  
+  const toRender = AR.filter(r => !ciu || (r.ciudad||'') === ciu);
+  
+  const grp={};
+  toRender.forEach(r=>{if(!r.cliente)return;const k=r.cliente.replace(/\s*\*+$/,'').trim();if(!grp[k])grp[k]=[];grp[k].push(r);});
+  const ct=document.getElementById('cli-list');
+  const keys=Object.keys(grp).filter(k=>!sq||k.toLowerCase().includes(sq)).sort();
+  
+  if(!keys.length){ct.innerHTML='<div style="text-align:center;padding:40px;color:var(--mu)">Sin resultados</div>';return;}
+  ct.innerHTML=keys.map(k=>{
+    const it=grp[k],ad=it.filter(r=>r.estado==='Al día').length,vn=it.filter(r=>r.estado==='Vencido').length;
+    const ini=k.split(' ').slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
+    const ciuList=[...new Set(it.map(r=>r.ciudad).filter(Boolean))].join(', ')||'—';
+    return`<div class="cg"><div class="cgh" onclick="tgCG(this)">
+      <div class="cgav">${ini}</div>
+      <div style="flex:1;min-width:0"><div class="cgn">${k}</div><div class="cgs">${it.length} equipo(s) · ${ciuList}</div></div>
+      ${vn>0?`<span class="ba ber" style="font-size:10px;margin-right:4px">${vn} vencido(s)</span>`:''}
+      ${ad>0?`<span class="ba bok" style="font-size:10px;margin-right:4px">${ad} al día</span>`:''}
+      <span class="cga">▶</span></div>
+      <div class="cgb">${it.map(r=>`<div class="cgrow">
+        <span style="font-family:var(--mo);font-size:10px;color:var(--acc);width:100px;flex-shrink:0">${r.serial||'—'}</span>
+        <span style="font-family:var(--mo);font-size:10px;color:var(--pur);width:70px;flex-shrink:0">${r.af||'—'}</span>
+        <span style="font-size:11px;color:var(--m2);width:90px;flex-shrink:0">📍 ${r.ciudad||'—'}</span>
+        <div style="flex:1;min-width:90px">${eB(r.equipo)} ${r.proximo_mant&&r.proximo_mant.match(/^\d/)?`<span style="font-size:11px;font-weight:600;color:var(--warn);margin-left:6px">📅 ${r.proximo_mant}</span>`:''}</div>
+        ${bE(r.estado)}
+        ${r.ingeniero?`<span style="background:var(--bl);border:1px solid var(--b);padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;font-family:var(--mo)">${r.ingeniero}</span>`:''}
+        <button class="ab" onclick="openE('${r.fbKey}')">✏️</button>
+      </div>`).join('')}</div></div>`;
+  }).join('');
+}
+function tgCG(el){const b=el.nextElementSibling,a=el.querySelector('.cga');b.classList.toggle('o');a.classList.toggle('o');}
+
+// ══════════════════════════════════════════════════
+//  REPORTE MENSUAL
+// ══════════════════════════════════════════════════
+function renderRep(){
+  const rows=AR;
+  const today=new Date();
+  const yrs=new Set([today.getFullYear()-1,today.getFullYear(),today.getFullYear()+1]);
+  rows.forEach(r=>{const d=r.proximo_mant||r.ultimo_mant||'';const m=d.match(/^(\d{4})/);if(m)yrs.add(parseInt(m[1]));});
+  const sY=[...yrs].sort();
+  document.getElementById('ytabs').innerHTML=sY.map(y=>`<div class="yt ${y===curRY?'on':''}" onclick="selY(${y})">${y}</div>`).join('');
+  bldMG(rows,curRY,today);
+  const cm=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`;
+  if(curRY===today.getFullYear())showRD(cm,MESES[today.getMonth()]+' '+today.getFullYear());
+  else showRD(`${curRY}-01`,MESES[0]+' '+curRY);
+}
+function selY(y){curRY=y;renderRep();}
+function bldMG(rows,year,today){
+  const cm=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`;
+  document.getElementById('mgrid').innerHTML=MESES.map((m,i)=>{
+    const ym=`${year}-${String(i+1).padStart(2,'0')}`;
+    const vn=rows.filter(r=>r.proximo_mant&&r.proximo_mant.startsWith(ym)&&r.estado==='Vencido').length;
+    const pr=rows.filter(r=>r.proximo_mant&&r.proximo_mant.startsWith(ym)&&r.estado==='Al día').length;
+    const tot=rows.filter(r=>r.proximo_mant&&r.proximo_mant.startsWith(ym)).length;
+    return`<div class="mc ${ym===cm?'on':''} ${vn>0?'hv':''} ${!vn&&tot>0?'ok2':''}" id="mc-${ym}" onclick="showRD('${ym}','${m} ${year}')">
+      <div class="mc-m">${m.substring(0,3).toUpperCase()} ${year}</div>
+      <div class="mc-n">${tot}</div><div class="mc-l">registros</div>
+      ${vn>0?`<div class="mc-v">⚠ ${vn} vencido(s)</div>`:tot>0?`<div class="mc-k">✓ ${tot} programado(s)</div>`:'<div style="font-size:10px;color:var(--mu);margin-top:2px">Sin registros</div>'}
+    </div>`;
+  }).join('');
+}
+function showRD(ym,label){
+  document.querySelectorAll('.mc').forEach(c=>c.style.outline='none');
+  const card=document.getElementById(`mc-${ym}`);if(card)card.style.outline='2px solid var(--acc)';
+  const all=AR.filter(r=>r.proximo_mant&&r.proximo_mant.startsWith(ym));
+  const vn=all.filter(r=>r.estado==='Vencido');
+  const pr=all.filter(r=>r.estado==='Al día');
+  const ot=all.filter(r=>!r.estado||!r.estado.trim()||r.estado==='Retirado');
+  const mkT=(list,tit,col)=>list.length?`<div style="margin-bottom:14px">
+    <div style="font-size:11px;font-weight:700;color:${col};margin-bottom:7px;text-transform:uppercase;font-family:var(--mo);padding:6px 14px;background:var(--bl);border-radius:5px;">${tit} — ${list.length} equipo(s)</div>
+    <div class="tw"><table><thead><tr><th>CLIENTE</th><th>SERIAL</th><th>AF</th><th>MODELO</th><th>CIUDAD</th><th>INGENIERO</th><th>PRÓX.MANT.</th><th>ESTADO</th><th></th></tr></thead>
+    <tbody>${list.map(r=>`<tr>
+      <td style="font-weight:700;color:var(--t)">${r.cliente||'—'}</td>
+      <td style="font-family:var(--mo);font-size:10px;color:var(--acc)">${r.serial||'—'}</td>
+      <td style="font-family:var(--mo);font-size:10px;color:var(--pur)">${r.af||'—'}</td>
+      <td>${eB(r.equipo)}</td><td>${r.ciudad||'—'}</td><td>${r.ingeniero||'—'}</td>
+      <td style="font-weight:700">${r.proximo_mant||'—'}</td><td>${bE(r.estado)}</td>
+      <td><button class="btn bp bsm" style="font-size:11px;padding:4px 9px" onclick="agDesde('${r.fbKey}')">🗓</button></td>
+    </tr>`).join('')}</tbody></table></div></div>`:'';
+  document.getElementById('rep-det').innerHTML=`
+    <div class="dh">
+      <div><div class="tt">📅 ${label}</div><div style="font-size:12px;color:var(--m2);margin-top:2px">${vn.length} vencidos · ${pr.length} al día · ${all.length} total</div></div>
+      ${vn.length>0?`<span class="ba ber">⚠ ${vn.length} requieren atención</span>`:`<span class="ba bok">✓ Sin vencimientos</span>`}
+    </div>
+    <div style="padding:14px">
+      ${all.length===0?'<div style="text-align:center;padding:30px;color:var(--mu)">Sin registros.</div>':''}
+      ${mkT(vn,'⚠ VENCIDOS','var(--dan)')}${mkT(pr,'✅ AL DÍA','var(--ok)')}${mkT(ot,'⚪ OTROS','var(--m2)')}
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════
+//  CRUZ AYALA
+// ══════════════════════════════════════════════════
+function renderCA(){
+  const all=AR.filter(r=>(r.ciudad||'').toUpperCase()==='CRUZ AYALA'||(r.cliente||'').toUpperCase().includes('CRUZ AYALA'));
+  const vn=all.filter(r=>r.estado==='Vencido').length,ad=all.filter(r=>r.estado==='Al día').length,sn=all.filter(r=>!r.estado||!r.estado.trim()).length;
+  document.getElementById('ca-content').innerHTML=`
+    <div class="ca-hdr">
+      <div class="ca-title">🏢 Cruz Ayala SRL — Reporte Consolidado</div>
+      <div class="ca-sub">Equipos registrados en Cruz Ayala · Firebase Realtime</div>
+      <div class="ca-kpis">
+        <div class="ca-k"><div class="ca-kn">${all.length}</div><div class="ca-kl">Total</div></div>
+        <div class="ca-k"><div class="ca-kn">${ad}</div><div class="ca-kl">Al Día</div></div>
+        <div class="ca-k"><div class="ca-kn">${vn}</div><div class="ca-kl">Vencidos</div></div>
+        <div class="ca-k"><div class="ca-kn">${sn}</div><div class="ca-kl">Sin Estado</div></div>
+      </div>
+    </div>
+    ${all.length===0?`<div style="text-align:center;padding:50px;color:var(--mu);background:var(--s);border-radius:var(--r)"><div style="font-size:40px;margin-bottom:12px">🏢</div><div style="font-size:15px;font-weight:700">No hay equipos en Cruz Ayala</div></div>`:`
+    <div class="tc"><div class="th2"><div class="tt">Equipos Cruz Ayala</div><div class="tc-c">${all.length} unidades</div></div>
+      <div class="tw"><table><thead><tr><th>CLIENTE</th><th>SERIAL</th><th>AF</th><th>MODELO</th><th>ÚLT.MANT</th><th>PRÓX.MANT</th><th>ESTADO</th><th>ACT.</th></tr></thead>
+      <tbody>${all.map(r=>`<tr>
+        <td style="font-weight:700;color:var(--t)">${r.cliente||'—'}</td>
+        <td style="font-family:var(--mo);font-size:10px;color:var(--acc)">${r.serial||'—'}</td>
+        <td style="font-family:var(--mo);font-size:10px;color:var(--pur)">${r.af||'—'}</td>
+        <td>${eB(r.equipo)}</td><td style="color:var(--m2)">${r.ultimo_mant||'—'}</td>
+        <td style="font-weight:600">${r.proximo_mant||'—'}</td><td>${bE(r.estado)}</td>
+        <td><button class="ab" onclick="openE('${r.fbKey}')">✏️</button><button class="btn bp bsm" style="font-size:10px;padding:3px 7px" onclick="agDesde('${r.fbKey}')">🗓</button></td>
+      </tr>`).join('')}</tbody></table></div></div>`}`;
+}
+
+// ══════════════════════════════════════════════════
+//  VENTAS
+// ══════════════════════════════════════════════════
+function renderVt(){
+  const venta=AR.filter(r=>r.ventas==='VENTA'),como=AR.filter(r=>r.ventas==='COMODATO');
+  const mkC=(list,tit,ic,badge)=>!list.length?'':`
+    <div style="margin-bottom:20px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px">${ic} ${tit} <span class="ba bmu">${list.length}</span></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:10px">${list.map(r=>`
+        <div style="background:var(--s);border:1.5px solid var(--b);border-radius:var(--r);padding:16px;box-shadow:var(--sh);">
+          <div style="display:flex;align-items:center;gap:9px;margin-bottom:10px">
+            <div style="width:36px;height:36px;border-radius:8px;background:var(--okl);display:flex;align-items:center;justify-content:center;font-size:17px">${ic}</div>
+            <div><div style="font-size:13px;font-weight:700">${r.cliente||'Sin nombre'}</div><div style="font-size:10px;color:var(--m2);font-family:var(--mo)">${r.serial||'—'}</div></div>
+          </div>
+          <div style="font-size:12px;margin-bottom:5px">${eB(r.equipo||'—')}</div>
+          <div style="font-size:11px;color:var(--m2)">${r.ciudad||'Sin ciudad'}</div>
+          <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center">
+            <span class="ba bok">${badge}</span>
+            <button class="ab" onclick="openE('${r.fbKey}')" style="font-size:12px">✏️</button>
+          </div>
+        </div>`).join('')}</div></div>`;
+  document.getElementById('venta-ct').innerHTML=
+    venta.length===0&&como.length===0?`<div style="text-align:center;padding:60px;color:var(--mu)"><div style="font-size:40px;margin-bottom:12px">🛒</div><div style="font-size:15px;font-weight:700">No hay equipos en venta</div></div>`:
+    mkC(venta,'Equipos en Venta','🛒','DISPONIBLE')+mkC(como,'Comodato','🤝','COMODATO');
+}
+
+// ══════════════════════════════════════════════════
+//  AGENDAR (Firebase)
+// ══════════════════════════════════════════════════
+function buildTS(){document.getElementById('tslots').innerHTML=TIMES.map(t=>`<div class="ts" onclick="selT(this,'${t}')">${t}</div>`).join('');}
+function buildDO(){document.getElementById('dopts').innerHTML=[2,3,4,6,8].map(h=>`<div class="do" onclick="selD(this,${h})">${h}h</div>`).join('');}
+function selTipo(el,tipo){document.querySelectorAll('.topt').forEach(t=>t.classList.remove('on'));el.classList.add('on');selTipoV=tipo;}
+function selT(el,t){document.querySelectorAll('.ts').forEach(s=>s.classList.remove('on'));el.classList.add('on');selTimeV=t;}
+function selD(el,h){document.querySelectorAll('.do').forEach(d=>d.classList.remove('on'));el.classList.add('on');selDurV=h;}
+
+function popAgCli(){
+  const sel=document.getElementById('ag-cl');
+  while(sel.options.length>1)sel.remove(1);
+  [...new Set(AR.map(r=>r.cliente).filter(Boolean))].sort().forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o);});
+}
+function filtAgCli(){
+  const q=document.getElementById('ag-ci').value.toLowerCase();
+  const sel=document.getElementById('ag-cl');
+  Array.from(sel.options).forEach(o=>{o.style.display=!q||o.value.toLowerCase().includes(q)?'':'none';});
+}
+function loadEqCli(){
+  const cli=document.getElementById('ag-cl').value;
+  const sel=document.getElementById('ag-eq');
+  sel.innerHTML='<option value="">— Seleccionar equipo —</option>';
+  if(!cli)return;
+  AR.filter(r=>r.cliente===cli).forEach(r=>{
+    const o=document.createElement('option');
+    o.value=JSON.stringify({serial:r.serial,equipo:r.equipo,ciudad:r.ciudad,ingeniero:r.ingeniero,fbKey:r.fbKey});
+    o.textContent=`${r.serial||'Sin serial'} — ${(r.equipo||'').substring(0,35)}`;
+    sel.appendChild(o);
+  });
+  calcDur();
+}
+function calcDur(){
+  const eqStr=document.getElementById('ag-eq').value;if(!eqStr)return;
+  try{
+    const eq=JSON.parse(eqStr);const dur=getDur(eq.equipo);
+    document.getElementById('dur-tip').innerHTML=`⚙️ <b>${(eq.equipo||'').substring(0,45)}</b> → Duración recomendada: <b>${dur} horas</b>`;
+    document.querySelectorAll('.do').forEach(d=>{d.classList.remove('on');if(parseInt(d.textContent)===dur)d.classList.add('on');});
+    selDurV=dur;
+    if(eq.ciudad)document.getElementById('ag-ciudad').value=eq.ciudad;
+    if(eq.ingeniero)document.getElementById('ag-ing').value=eq.ingeniero;
+    const fecha=document.getElementById('ag-fecha').value;
+    if(fecha){const d=new Date(fecha);d.setMonth(d.getMonth()+6);document.getElementById('ag-prox').value=d.toISOString().split('T')[0];}
+  }catch(e){}
+}
+
+function getAgData(){
+  const cli=document.getElementById('ag-cl').value;
+  const eqStr=document.getElementById('ag-eq').value;
+  const ing=document.getElementById('ag-ing').value;
+  const fecha=document.getElementById('ag-fecha').value;
+  if(!cli||!eqStr||!ing||!fecha||!selTipoV||!selTimeV)return null;
+  const eq=JSON.parse(eqStr);
+  const folio=document.getElementById('ag-folio').value||`STI-${Date.now().toString().slice(-6)}`;
+  return{folio,cliente:cli,serial:eq.serial,equipo:eq.equipo,tipo:selTipoV,fecha,hora:selTimeV,duracion:selDurV||getDur(eq.equipo),ingeniero:ing,ciudad:document.getElementById('ag-ciudad').value||eq.ciudad||'—',prioridad:document.getElementById('ag-prior').value,observaciones:document.getElementById('ag-obs').value,proximo_mant:document.getElementById('ag-prox').value,estado:'Programado',creado:new Date().toISOString(),eqFbKey:eq.fbKey||''};
+}
+
+function calcHoraFin(hora,dur){const map={'7:00 AM':7,'7:30 AM':7.5,'8:00 AM':8,'8:30 AM':8.5,'9:00 AM':9,'9:30 AM':9.5,'10:00 AM':10,'10:30 AM':10.5,'11:00 AM':11,'11:30 AM':11.5,'12:00 PM':12,'1:00 PM':13,'2:00 PM':14,'3:00 PM':15,'4:00 PM':16,'5:00 PM':17};const start=map[hora];if(!start)return'—';const end=start+dur;const h=Math.floor(end);const mi=end%1===.5?'30':'00';if(h<12)return`${h}:${mi} AM`;if(h===12)return`12:${mi} PM`;return`${h-12}:${mi} PM`;}
+
+function buildOTBody(d){
+  const tcol={Preventivo:'var(--acc)',Correctivo:'var(--dan)',Predictivo:'var(--pur)',Instalación:'var(--ok)'}[d.tipo]||'var(--acc)';
+  return`
+    <div class="ot-st">📋 DATOS DEL SERVICIO</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr">
+      <div><div class="ot-row"><span class="ot-k">Folio</span><span class="ot-v" style="font-family:var(--mo);color:var(--acc)">${d.folio}</span></div>
+      <div class="ot-row"><span class="ot-k">Tipo</span><span class="ot-v" style="color:${tcol};font-weight:800">${d.tipo}</span></div>
+      <div class="ot-row"><span class="ot-k">Prioridad</span><span class="ot-v">${d.prioridad}</span></div></div>
+      <div><div class="ot-row"><span class="ot-k">Fecha</span><span class="ot-v">${d.fecha}</span></div>
+      <div class="ot-row"><span class="ot-k">Hora Inicio / Fin</span><span class="ot-v">${d.hora} → ${calcHoraFin(d.hora,d.duracion)}</span></div>
+      <div class="ot-row"><span class="ot-k">Duración</span><span class="ot-v">${d.duracion} horas</span></div></div>
+    </div>
+    <div class="ot-st">🏥 CLIENTE Y EQUIPO</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr">
+      <div><div class="ot-row"><span class="ot-k">Cliente</span><span class="ot-v">${d.cliente}</span></div>
+      <div class="ot-row"><span class="ot-k">Ciudad</span><span class="ot-v">${d.ciudad}</span></div></div>
+      <div><div class="ot-row"><span class="ot-k">Serial</span><span class="ot-v" style="font-family:var(--mo);color:var(--acc)">${d.serial||'—'}</span></div>
+      <div class="ot-row"><span class="ot-k">Modelo</span><span class="ot-v">${(d.equipo||'—').substring(0,40)}</span></div></div>
+    </div>
+    <div class="ot-st">👷 ASIGNACIÓN</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr">
+      <div><div class="ot-row"><span class="ot-k">Ingeniero</span><span class="ot-v" style="font-weight:800">${d.ingeniero}</span></div>
+      <div class="ot-row"><span class="ot-k">Empresa</span><span class="ot-v">SERVICIO TÉCNICO STI</span></div></div>
+      <div><div class="ot-row"><span class="ot-k">Próximo Mant.</span><span class="ot-v" style="color:var(--ok)">${d.proximo_mant||'—'}</span></div>
+      <div class="ot-row"><span class="ot-k">Frecuencia</span><span class="ot-v">6 meses</span></div></div>
+    </div>
+    <div class="ot-st">📝 OBSERVACIONES</div>
+    <div style="padding:12px 22px"><div style="background:var(--bl);border-radius:7px;padding:12px;font-size:13px;color:var(--t2);min-height:50px">${d.observaciones||'Sin observaciones.'}</div></div>`;
+}
+
+function prevOT(){
+  const d=getAgData();if(!d){alert2('Completa: tipo, cliente, equipo, ingeniero, fecha y hora.','error');return;}
+  document.getElementById('ot-title').textContent=`Orden de Trabajo — Mantenimiento ${d.tipo}`;
+  document.getElementById('ot-folio').textContent=`Folio: ${d.folio} · STI · ${d.fecha}`;
+  document.getElementById('ot-body').innerHTML=buildOTBody(d);
+  document.getElementById('ot-preview').classList.remove('hidden');
+  document.getElementById('ot-preview').scrollIntoView({behavior:'smooth'});
+}
+
+async function saveAg(){
+  const d=getAgData();if(!d){alert2('Completa todos los campos requeridos.','error');return;}
+  try {
+    await mantRef.push({...d});
+    // Update proximo_mant on equipment
+    if(d.eqFbKey&&d.proximo_mant){
+      await svRef.child(d.eqFbKey).update({proximo_mant:d.proximo_mant,ultimo_mant:d.fecha,estado:'Al día'});
+    }
+    prevOT();
+    alert2(`✅ Guardado en Firebase — Folio: ${d.folio}`);
+    clrAg();
+  } catch(e){alert2(`Error Firebase: ${e.message}`,'error');}
+}
+
+function clrAg(){
+  ['ag-ci','ag-fecha','ag-obs','ag-prox','ag-folio'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  document.getElementById('ag-cl').value='';document.getElementById('ag-eq').innerHTML='<option value="">— Seleccionar —</option>';
+  document.getElementById('ag-ing').value='';document.getElementById('ag-ciudad').value='';document.getElementById('ag-prior').value='Normal';
+  document.querySelectorAll('.ts').forEach(s=>s.classList.remove('on'));document.querySelectorAll('.do').forEach(d=>d.classList.remove('on'));document.querySelectorAll('.topt').forEach(t=>t.classList.remove('on'));
+  selTipoV='';selTimeV='';selDurV=0;
+  document.getElementById('dur-tip').innerHTML='Selecciona el equipo para ver la duración recomendada.';
+}
+
+function agDesde(fbKey){
+  const r=AR.find(x=>x.fbKey===fbKey);if(!r)return;
+  go('agendar',document.querySelectorAll('.ni')[7]);
+  setTimeout(()=>{
+    document.getElementById('ag-ci').value=r.cliente||'';filtAgCli();
+    setTimeout(()=>{const sel=document.getElementById('ag-cl');for(let o of sel.options){if(o.value===r.cliente){o.selected=true;break;}}loadEqCli();},150);
+  },250);
+}
+
+// ══════════════════════════════════════════════════
+//  AGENDA SEMANAL
+// ══════════════════════════════════════════════════
+function renderAgenda(){
+  const today=new Date();
+  const dow=today.getDay();const diff=dow===0?-6:1-dow;
+  const mon=new Date(today);mon.setDate(mon.getDate()+diff+(wOff*7));
+  const days=Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(d.getDate()+i);return d;});
+  document.getElementById('wlbl').textContent=`${days[0].toLocaleDateString('es-DO',{day:'numeric',month:'long'})} — ${days[6].toLocaleDateString('es-DO',{day:'numeric',month:'long',year:'numeric'})}`;
+  const fi=document.getElementById('ag-f-ing')?.value||'';
+  const ft=document.getElementById('ag-f-tipo')?.value||'';
+  const mants=MR.filter(m=>(!fi||m.ingeniero===fi)&&(!ft||m.tipo===ft));
+  const todayS=today.toISOString().split('T')[0];
+  const tC={Preventivo:'prev',Correctivo:'corr',Predictivo:'pred',Instalación:'inst'};
+  document.getElementById('wgrid').innerHTML=days.map(d=>{
+    const ds=d.toISOString().split('T')[0];
+    const evs=mants.filter(m=>m.fecha===ds);
+    const isT=ds===todayS,isW=d.getDay()===0||d.getDay()===6;
+    return`<div class="wd ${isT?'today':''} ${isW&&!isT?'wknd':''}">
+      <div class="wdh"><span>${DIAS[d.getDay()]}</span>${evs.length?`<span style="background:var(--acc);color:#fff;border-radius:99px;padding:0 5px;font-size:9px">${evs.length}</span>`:''}</div>
+      <div class="wdn">${d.getDate()}</div>
+      ${evs.map(ev=>`<div class="wev ${ev.estado==='Completado'?'comp':tC[ev.tipo]||'prev'}" onclick="viewOT('${ev.fbKey}')" title="${ev.cliente||''}">${ev.hora||'—'} ${(ev.cliente||'?').split(' ')[0]}</div>`).join('')}
+    </div>`;
+  }).join('');
+}
+function chW(d){wOff+=d;renderAgenda();}
+
+function renderAgTbl(){
+  const fi=document.getElementById('ag-f-ing')?.value||'';
+  const ft=document.getElementById('ag-f-tipo')?.value||'';
+  const mants=MR.filter(m=>(!fi||m.ingeniero===fi)&&(!ft||m.tipo===ft));
+  document.getElementById('ag-cnt').textContent=`${mants.length} mantenimientos`;
+  const eC={Programado:'bbl',Completado:'bok',Cancelado:'bmu',Pendiente:'bwa'};
+  const tC={Preventivo:'bbl',Correctivo:'ber',Predictivo:'bpu',Instalación:'bok'};
+  const pC={Normal:'bmu',Alta:'bwa',Urgente:'ber',Baja:'bok'};
+  document.getElementById('ag-tbody').innerHTML=mants.map(m=>`<tr>
+    <td style="font-family:var(--mo);font-size:10px;color:var(--acc)">${m.folio||'—'}</td>
+    <td><span class="ba ${tC[m.tipo]||'bmu'}">${m.tipo||'—'}</span></td>
+    <td style="font-weight:700;color:var(--t)" title="${m.cliente||''}">${(m.cliente||'—').substring(0,24)}</td>
+    <td style="font-family:var(--mo);font-size:10px">${m.serial||'—'}</td>
+    <td style="font-weight:600">${m.fecha||'—'}</td>
+    <td style="font-family:var(--mo);font-size:11px">${m.hora||'—'}</td>
+    <td style="font-family:var(--mo);font-size:11px">${m.duracion||'—'}h</td>
+    <td>${m.ingeniero?`<span style="background:var(--bl);border:1px solid var(--b);padding:2px 6px;border-radius:5px;font-size:10px;font-weight:700;font-family:var(--mo)">${m.ingeniero}</span>`:'—'}</td>
+    <td><span class="ba ${eC[m.estado]||'bmu'}">${m.estado||'—'}</span></td>
+    <td><span class="ba ${pC[m.prioridad]||'bmu'}">${m.prioridad||'—'}</span></td>
+    <td>
+      <button class="ab" onclick="viewOT('${m.fbKey}')" title="Ver">📋</button>
+      <button class="ab" onclick="compM('${m.fbKey}')" title="Completar">✅</button>
+      <button class="ab del" onclick="delMant('${m.fbKey}')" title="Eliminar">🗑️</button>
+    </td>
+  </tr>`).join('');
+}
+
+function viewOT(fbKey){
+  const m=MR.find(x=>x.fbKey===fbKey);if(!m)return;
+  document.getElementById('mot-title').textContent=`Orden de Trabajo — ${m.tipo||''} · ${m.folio||''}`;
+  document.getElementById('mot-folio').textContent=`Folio: ${m.folio||'—'} · STI · Firebase`;
+  document.getElementById('mot-body').innerHTML=buildOTBody({folio:m.folio,cliente:m.cliente,serial:m.serial,equipo:m.equipo,tipo:m.tipo,fecha:m.fecha,hora:m.hora,duracion:m.duracion,ingeniero:m.ingeniero,ciudad:m.ciudad,prioridad:m.prioridad,observaciones:m.observaciones,proximo_mant:m.proximo_mant,estado:m.estado});
+  document.getElementById('modal-ot').classList.remove('hidden');
+}
+async function compM(fbKey){await mantRef.child(fbKey).update({estado:'Completado'});alert2('✅ Completado.');renderAgenda();renderAgTbl();}
+async function delMant(fbKey){if(!confirm('¿Eliminar de Firebase?'))return;await mantRef.child(fbKey).remove();alert2('🗑 Eliminado.');}
+
+// ══════════════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════════════
+function renderDash(){
+  const today=new Date();
+  document.getElementById('today-lbl').textContent=today.toLocaleDateString('es-DO',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).replace(/^\w/,c=>c.toUpperCase());
+  const rows=AR;const total=rows.length||1;
+  const alDia=rows.filter(r=>r.estado==='Al día').length;
+  const venc=rows.filter(r=>r.estado==='Vencido').length;
+  const pInst=rows.filter(r=>r.estado==='P/INSTALAR').length;
+  const aia9=rows.filter(r=>(r.equipo||'').includes('AIA 900')).length;
+  const aia2=rows.filter(r=>(r.equipo||'').includes('AIA 2000')).length;
+  const alif=rows.filter(r=>(r.equipo||'').toUpperCase().includes('ALIFAX')).length;
+  const afias=rows.filter(r=>(r.equipo||'').includes('AFIAS')||(r.equipo||'').includes('I-DONE')).length;
+  const bca=rows.filter(r=>(r.equipo||'').includes('BCA')).length;
+  const boule=rows.filter(r=>(r.equipo||'').toUpperCase().includes('MEDONIC')||(r.equipo||'').toUpperCase().includes('BOULE')).length;
+  const mindray=rows.filter(r=>(r.equipo||'').toUpperCase().includes('MINDRAY')||(r.equipo||'').includes('BC-760')||(r.equipo||'').includes('BC-700')).length;
+  const bv=document.getElementById('bv');
+  if(venc>0){bv.textContent=venc;bv.classList.remove('hidden');}else bv.classList.add('hidden');
+
+  document.getElementById('kgrid').innerHTML=`
+    <div class="kc bl"><div class="kt"><span class="ki">📦</span><span class="ktr tn">Total</span></div><div class="kv">${total}</div><div class="kl">Equipos Registrados</div><div class="kb"><div class="kbf" style="width:100%;background:var(--acc)"></div></div></div>
+    <div class="kc gr"><div class="kt"><span class="ki">✅</span><span class="ktr tu">${Math.round(alDia/total*100)}%</span></div><div class="kv">${alDia}</div><div class="kl">Al Día</div><div class="kb"><div class="kbf" style="width:${alDia/total*100}%;background:var(--ok)"></div></div></div>
+    <div class="kc rd"><div class="kt"><span class="ki">⚠️</span><span class="ktr td">${venc}</span></div><div class="kv">${venc}</div><div class="kl">Vencidos</div><div class="kb"><div class="kbf" style="width:${venc/total*100}%;background:var(--dan)"></div></div></div>
+    <div class="kc yw"><div class="kt"><span class="ki">🔧</span><span class="ktr tn">Pend.</span></div><div class="kv">${pInst}</div><div class="kl">P/Instalar</div><div class="kb"><div class="kbf" style="width:${pInst/total*100}%;background:var(--warn)"></div></div></div>
+    <div class="kc bl"><div class="kt"><span class="ki">🔵</span><span class="ktr tn">TOSOH</span></div><div class="kv">${aia9}</div><div class="kl">AIA 900</div><div class="kb"><div class="kbf" style="width:${aia9/total*100}%;background:var(--acc)"></div></div></div>
+    <div class="kc pu"><div class="kt"><span class="ki">🟣</span><span class="ktr tn">TOSOH</span></div><div class="kv">${aia2}</div><div class="kl">AIA 2000</div><div class="kb"><div class="kbf" style="width:${aia2/total*100}%;background:var(--pur)"></div></div></div>
+    <div class="kc cy"><div class="kt"><span class="ki">🧪</span><span class="ktr tn">ALIFAX</span></div><div class="kv">${alif}</div><div class="kl">ALIFAX</div><div class="kb"><div class="kbf" style="width:${alif/total*100}%;background:var(--acc2)"></div></div></div>
+    <div class="kc sk"><div class="kt"><span class="ki">🔬</span><span class="ktr tn">AFIAS</span></div><div class="kv">${afias}</div><div class="kl">AFIAS / I-DONE</div><div class="kb"><div class="kbf" style="width:${afias/total*100}%;background:var(--sky)"></div></div></div>
+    <div class="kc or"><div class="kt"><span class="ki">🩸</span><span class="ktr tn">BCA</span></div><div class="kv">${bca}</div><div class="kl">Coagulación BCA</div><div class="kb"><div class="kbf" style="width:${bca/total*100}%;background:var(--org)"></div></div></div>
+    <div class="kc pi"><div class="kt"><span class="ki">🔴</span><span class="ktr tn">BOULE</span></div><div class="kv">${boule}</div><div class="kl">Medonic / Boule</div><div class="kb"><div class="kbf" style="width:${boule/total*100}%;background:var(--pin)"></div></div></div>
+    <div class="kc gr"><div class="kt"><span class="ki">💉</span><span class="ktr tn">MINDRAY</span></div><div class="kv">${mindray}</div><div class="kl">Mindray / BC</div><div class="kb"><div class="kbf" style="width:${mindray/total*100}%;background:#15803d"></div></div></div>
+    <div class="kc yw"><div class="kt"><span class="ki">🗓</span><span class="ktr tn">Agenda</span></div><div class="kv">${MR.length}</div><div class="kl">Mantenimientos</div><div class="kb"><div class="kbf" style="width:100%;background:var(--warn)"></div></div></div>
+  `;
+  document.getElementById('cp1').textContent=`${total} equipos`;
+  mkCh('cEst','doughnut',['Al día','Vencido','P/Instalar','Otros'],[alDia,venc,pInst,total-alDia-venc-pInst],['#057a55','#c81e1e','#0369a1','#9ca3af']);
+  const cd={};rows.forEach(r=>{if(r.ciudad)cd[r.ciudad]=(cd[r.ciudad]||0)+1;});
+  const cv=Object.entries(cd).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('cp2').textContent=`${cv.length} ciudades`;
+  mkCh('cCiu','bar',cv.map(c=>c[0]),cv.map(c=>c[1]),['#1a56db','#2563eb','#3b82f6','#60a5fa','#93c5fd','#5521b5','#7c3aed','#0369a1','#b45309','#057a55','#c81e1e','#d97706','#0891b2','#9d174d','#15803d','#475569']);
+  const ed={};rows.forEach(r=>{if(r.ingeniero)ed[r.ingeniero]=(ed[r.ingeniero]||0)+1;});
+  mkCh('cEnc','bar',Object.keys(ed).sort(),Object.keys(ed).sort().map(k=>ed[k]),['#5521b5','#7c3aed','#a78bfa','#c4b5fd','#ddd6fe','#ede9fe','#9ca3af'],true);
+  mkCh('cMod','doughnut',['AIA 900','AIA 2000','ALIFAX','AFIAS','BCA','MEDONIC','MINDRAY'],[aia9,aia2,alif,afias,bca,boule,mindray],['#1a56db','#5521b5','#057a55','#9d174d','#c2410c','#0369a1','#15803d']);
+  const todayS=today.toISOString().split('T')[0];
+  const next=rows.filter(r=>r.proximo_mant&&r.proximo_mant.match(/^\d{4}/)&&r.proximo_mant>=todayS&&r.estado==='Al día').sort((a,b)=>a.proximo_mant.localeCompare(b.proximo_mant)).slice(0,7);
+  document.getElementById('next-list').innerHTML=next.length
+    ?next.map(r=>{const ini=(r.cliente||'?').split(' ').slice(0,2).map(w=>w[0]||'').join('').toUpperCase();return`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--bl)">
+      <div style="width:28px;height:28px;border-radius:6px;background:var(--accl);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--acc);flex-shrink:0;font-family:var(--mo)">${ini}</div>
+      <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.cliente}</div><div style="font-size:10px;color:var(--m2)">${r.ciudad||'—'} · ${eB(r.equipo)}</div></div>
+      <div style="font-size:12px;font-weight:700;color:var(--warn);flex-shrink:0">${r.proximo_mant}</div>
+    </div>`;}).join('')
+    :'<div style="color:var(--mu);font-size:12px;padding:14px 0;text-align:center">Sin próximos mantenimientos</div>';
+}
+
+function mkCh(id,type,labels,data,colors,horiz=false){
+  if(charts[id])charts[id].destroy();
+  const ctx=document.getElementById(id);if(!ctx)return;
+  charts[id]=new Chart(ctx.getContext('2d'),{type,data:{labels,datasets:[{data,backgroundColor:colors,borderColor:'transparent',borderWidth:0,borderRadius:type==='bar'?5:0}]},
+    options:{responsive:true,maintainAspectRatio:true,indexAxis:horiz?'y':'x',
+      plugins:{legend:{display:type==='doughnut',position:'right',labels:{color:'#6b7280',font:{family:'Plus Jakarta Sans',size:10},padding:7,boxWidth:9}},
+        tooltip:{backgroundColor:'#fff',titleColor:'#111928',bodyColor:'#6b7280',borderColor:'#dde4ee',borderWidth:1,titleFont:{family:'Plus Jakarta Sans',weight:'700'}}},
+      scales:type!=='doughnut'?{x:{ticks:{color:'#9ca3af',font:{size:10,family:'Plus Jakarta Sans'}},grid:{color:'#f3f4f6'}},y:{ticks:{color:'#9ca3af',font:{size:10,family:'Plus Jakarta Sans'}},grid:{color:'#f3f4f6'}}}:{}}
+  });
+}
+
+// ══════════════════════════════════════════════════
+//  CRUD Firebase
+// ══════════════════════════════════════════════════
+async function saveRec(){
+  const v=id=>document.getElementById(id).value.trim();
+  if(!v('f-cli')){alert2('El nombre del cliente es requerido.','error');return;}
+  try{
+    await svRef.push({
+      cliente:v('f-cli'),serial:v('f-ser'),sorter:'',af:v('f-af'),equipo:v('f-eq'),
+      ultimo_mant:v('f-ult'),proximo_mant:v('f-prox'),estado:v('f-est-f'),
+      ciudad:v('f-ciu-f'),ventas:v('f-vent'),ingeniero:v('f-ing-f'),creado:new Date().toISOString()
+    });
+    alert2('✅ Guardado en Firebase.');clrForm();filtersPopulated=false;go('registros',document.querySelectorAll('.ni')[2]);
+  }catch(e){alert2(`Error: ${e.message}`,'error');}
+}
+function clrForm(){['f-cli','f-ser','f-af','f-ult','f-prox'].forEach(id=>document.getElementById(id).value='');['f-est-f','f-ciu-f','f-ing-f','f-vent'].forEach(id=>document.getElementById(id).value='');document.getElementById('eid').value='';document.getElementById('ftitl').textContent='Nuevo Equipo';}
+
+function openE(fbKey){
+  const r=AR.find(x=>x.fbKey===fbKey);if(!r)return;
+  document.getElementById('mid').value=fbKey;
+  document.getElementById('m-cli').value=r.cliente||'';document.getElementById('m-ser').value=r.serial||'';
+  document.getElementById('m-af').value=r.af||'';document.getElementById('m-eq').value=r.equipo||'';
+  document.getElementById('m-ult').value=r.ultimo_mant||'';document.getElementById('m-prox').value=r.proximo_mant||'';
+  document.getElementById('m-est').value=r.estado||'';document.getElementById('m-ciu').value=r.ciudad||'';
+  document.getElementById('m-ing').value=r.ingeniero||'';document.getElementById('m-vent').value=r.ventas||'';
+  document.getElementById('modal').classList.remove('hidden');
+}
+function closeM(){document.getElementById('modal').classList.add('hidden');}
+async function updRec(){
+  const g=id=>document.getElementById(id).value.trim();const fbKey=g('mid');
+  try{
+    await svRef.child(fbKey).update({cliente:g('m-cli'),serial:g('m-ser'),af:g('m-af'),equipo:g('m-eq'),ultimo_mant:g('m-ult'),proximo_mant:g('m-prox'),estado:g('m-est'),ciudad:g('m-ciu'),ventas:g('m-vent'),ingeniero:g('m-ing')});
+    closeM();alert2('✅ Actualizado en Firebase.');
+  }catch(e){alert2(`Error: ${e.message}`,'error');}
+}
+async function delM(){
+  if(!confirm('¿Eliminar de Firebase?'))return;
+  try{await svRef.child(document.getElementById('mid').value).remove();closeM();alert2('🗑 Eliminado.');}
+  catch(e){alert2(`Error: ${e.message}`,'error');}
+}
+async function delR(fbKey){
+  if(!confirm('¿Eliminar de Firebase?'))return;
+  try{await svRef.child(fbKey).remove();alert2('🗑 Eliminado.');}
+  catch(e){alert2(`Error: ${e.message}`,'error');}
+}
+
+// ══════════════════════════════════════════════════
+//  EXPORT (desde memoria)
+// ══════════════════════════════════════════════════
+function exportCSV(){if(!AR.length)return;const cols=['cliente','serial','sorter','af','equipo','ultimo_mant','proximo_mant','estado','ciudad','ventas','ingeniero'];dl('STI_Firebase_equipos.csv',[cols.join(','),...AR.map(r=>cols.map(c=>`"${(r[c]||'').toString().replace(/"/g,'""')}"`).join(','))].join('\n'),'text/csv');alert2('⬇ CSV exportado.');}
+function exportJSON(){dl('STI_Firebase_equipos.json',JSON.stringify(AR.map(r=>{const{fbKey,...rest}=r;return rest;}),null,2),'application/json');alert2('⬇ JSON exportado.');}
+function exportRep(){const rows=AR.filter(r=>r.proximo_mant&&r.proximo_mant.match(/^\d{4}/)).sort((a,b)=>(a.proximo_mant||'').localeCompare(b.proximo_mant||''));if(!rows.length){alert2('Sin datos.','warn');return;}const cols=['cliente','serial','af','equipo','ciudad','ingeniero','proximo_mant','estado'];dl('STI_reporte.csv',[cols.join(','),...rows.map(r=>cols.map(c=>`"${(r[c]||'').replace(/"/g,'""')}"`).join(','))].join('\n'),'text/csv');alert2('📅 Reporte exportado.');}
+function exportAgenda(){if(!MR.length){alert2('Sin mantenimientos.','warn');return;}const cols=['folio','tipo','cliente','serial','fecha','hora','duracion','ingeniero','ciudad','estado','prioridad','observaciones'];dl('STI_agenda.csv',[cols.join(','),...MR.map(r=>cols.map(c=>`"${(r[c]||'').toString().replace(/"/g,'""')}"`).join(','))].join('\n'),'text/csv');alert2('🗓 Agenda exportada.');}
+function exportCA(){const rows=AR.filter(r=>(r.ciudad||'').toUpperCase()==='CRUZ AYALA'||(r.cliente||'').toUpperCase().includes('CRUZ AYALA'));if(!rows.length){alert2('Sin datos.','warn');return;}const cols=['cliente','serial','af','equipo','ciudad','estado','proximo_mant'];dl('STI_CruzAyala.csv',[cols.join(','),...rows.map(r=>cols.map(c=>`"${(r[c]||'').replace(/"/g,'""')}"`).join(','))].join('\n'),'text/csv');alert2('⬇ Cruz Ayala exportado.');}
+function dl(n,c,t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:t}));a.download=n;a.click();}
+
+// ══════════════════════════════════════════════════
+//  ALERTS
+// ══════════════════════════════════════════════════
+function alert2(msg,type='success'){const el=document.createElement('div');el.className=`ala ${type==='error'?'ale':type==='warn'?'alw':'als'}`;el.innerHTML=msg;document.body.appendChild(el);setTimeout(()=>{el.style.opacity='0';el.style.transition='opacity .3s';setTimeout(()=>el.remove(),300);},3200);}
+
+// ══════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  buildTS();buildDO();
+  initListeners();
+  // Populate ag-cl when AR is ready (done in listener after data loads)
+  setTimeout(()=>{if(AR.length)popAgCli();},3000);
+  // Refresh agenda every minute
+  setInterval(()=>{
+    if(document.getElementById('sec-agenda').classList.contains('on')){renderAgenda();renderAgTbl();}
+  }, 60000);
+});
+</script>
+</body>
+</html>
